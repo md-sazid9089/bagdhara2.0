@@ -1,0 +1,90 @@
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+import { postgresAdapter } from '@payloadcms/db-postgres'
+import { resendAdapter } from '@payloadcms/email-resend'
+import { lexicalEditor } from '@payloadcms/richtext-lexical'
+import { s3Storage } from '@payloadcms/storage-s3'
+import { buildConfig } from 'payload'
+import sharp from 'sharp'
+
+import { hasArea } from './access'
+import { AnalyticsEvents, Subscribers } from './collections/audience'
+import { BandMembers, StoryMilestones } from './collections/band'
+import { InventoryMovements, Orders, Payments, Products, ProductVariants } from './collections/commerce'
+import { Gallery, HeroSlides, Media, PressAssets, RateLimits, Users } from './collections/core'
+import { BookingRequests, Concerts, OrganizerContacts, Venues } from './collections/events'
+import { Albums, LiveVideos, Tracks } from './collections/music'
+import { HeroSettings, Navigation, PlayerSettings, PressKit, SectionCopy, ShopSettings, SiteSettings } from './globals'
+import { emailConfigured, env, r2Configured } from './lib/env'
+
+const dirname = path.dirname(fileURLToPath(import.meta.url))
+
+export default buildConfig({
+  secret: env.PAYLOAD_SECRET,
+  serverURL: env.NEXT_PUBLIC_SITE_URL,
+  csrf: [env.NEXT_PUBLIC_SITE_URL],
+  graphQL: { disable: true },
+  telemetry: false,
+  editor: lexicalEditor(),
+  sharp,
+  collections: [
+    HeroSlides, BandMembers, StoryMilestones, LiveVideos, Gallery, PressAssets,
+    Albums, Tracks,
+    BookingRequests, Concerts, Venues, OrganizerContacts,
+    Products, ProductVariants, InventoryMovements, Orders, Payments,
+    Subscribers, AnalyticsEvents,
+    Users, Media, RateLimits,
+  ],
+  globals: [HeroSettings, SectionCopy, PressKit, Navigation, SiteSettings, PlayerSettings, ShopSettings],
+  db: postgresAdapter({
+    pool: { connectionString: env.DATABASE_URL, max: 10 },
+    migrationDir: path.resolve(dirname, 'migrations'),
+    // Every schema change goes through a migration, in development too.
+    push: false,
+  }),
+  email: emailConfigured
+    ? resendAdapter({
+        apiKey: env.RESEND_API_KEY!,
+        defaultFromAddress: env.EMAIL_FROM_ADDRESS!,
+        defaultFromName: env.EMAIL_FROM_NAME ?? 'Bagdhara',
+      })
+    : undefined,
+  plugins: [
+    s3Storage({
+      enabled: r2Configured,
+      // Uploads go from the browser to R2, past the request size limit of serverless hosts.
+      clientUploads: { access: ({ req }) => Boolean(req.user) },
+      collections: { media: true },
+      bucket: env.R2_BUCKET ?? 'unconfigured',
+      config: {
+        endpoint: env.R2_ENDPOINT,
+        region: 'auto',
+        credentials: { accessKeyId: env.R2_ACCESS_KEY_ID ?? '', secretAccessKey: env.R2_SECRET_ACCESS_KEY ?? '' },
+      },
+    }),
+  ],
+  upload: { limits: { fileSize: 40_000_000 } },
+  jobs: {
+    access: {
+      run: ({ req }) =>
+        hasArea(req.user, 'owner') ||
+        Boolean(env.CRON_SECRET && req.headers.get('authorization') === `Bearer ${env.CRON_SECRET}`),
+    },
+  },
+  admin: {
+    user: 'users',
+    importMap: { baseDir: dirname },
+    meta: { titleSuffix: ' | Bagdhara' },
+    components: {
+      graphics: { Logo: '/components/admin/Brand#Logo', Icon: '/components/admin/Brand#Icon' },
+      beforeDashboard: ['/components/admin/Dashboard#Dashboard'],
+      afterNavLinks: ['/components/admin/NavLinks#NavLinks'],
+      views: {
+        calendar: { Component: '/components/admin/CalendarView#CalendarView', path: '/calendar' },
+        analytics: { Component: '/components/admin/AnalyticsView#AnalyticsView', path: '/analytics' },
+      },
+    },
+  },
+  typescript: { outputFile: path.resolve(dirname, 'types/payload.ts') },
+})

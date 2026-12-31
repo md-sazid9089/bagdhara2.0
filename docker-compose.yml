@@ -1,0 +1,18 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: bagdhara
+      POSTGRES_PASSWORD: bagdhara
+      POSTGRES_DB: bagdhara
+    ports:
+      - '127.0.0.1:5432:5432'
+    volumes:
+      - bagdhara-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U bagdhara']
+      interval: 2s
+      timeout: 3s
+      retries: 20
+volumes:
+  bagdhara-db:

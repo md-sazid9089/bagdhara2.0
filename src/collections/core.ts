@@ -1,0 +1,150 @@
+import { APIError, type CollectionConfig } from 'payload'
+
+import { allow, allowField, hasArea, hiddenUnless, isStaff, nobody, ROLES } from '@/access'
+import { revalidateAfterChange, revalidateAfterDelete } from '@/hooks/revalidate'
+
+import { bilingual, contentCollection, focusField, httpsUrl, orderField } from './shared'
+
+export const Users: CollectionConfig = {
+  slug: 'users',
+  admin: { group: 'Administration', useAsTitle: 'name', defaultColumns: ['name', 'email', 'role'], hidden: hiddenUnless('owner') },
+  auth: {
+    tokenExpiration: 60 * 60 * 8,
+    maxLoginAttempts: 6,
+    lockTime: 15 * 60 * 1000,
+    useSessions: true,
+    cookies: { secure: process.env.NODE_ENV === 'production' && !process.env.NEXT_PUBLIC_SITE_URL?.startsWith('http://'), sameSite: 'Lax' },
+  },
+  access: {
+    admin: ({ req }) => Boolean(req.user),
+    read: ({ req }) => hasArea(req.user, 'owner') || (req.user ? { id: { equals: req.user.id } } : false),
+    create: allow('owner'),
+    update: ({ req }) => hasArea(req.user, 'owner') || (req.user ? { id: { equals: req.user.id } } : false),
+    delete: allow('owner'),
+    unlock: allow('owner'),
+  },
+  endpoints: [
+    {
+      // The first owner is created with `pnpm owner:create`, never through a public form.
+      path: '/first-register',
+      method: 'post',
+      handler: () => Response.json({ errors: [{ message: 'Registration is closed.' }] }, { status: 403 }),
+    },
+  ],
+  hooks: {
+    beforeChange: [
+      async ({ data, originalDoc, operation, req }) => {
+        if (operation !== 'update' || originalDoc?.role !== 'OWNER' || !data.role || data.role === 'OWNER') return data
+        const { totalDocs } = await req.payload.count({ collection: 'users', where: { role: { equals: 'OWNER' } }, req })
+        if (totalDocs < 2) throw new APIError('The last owner cannot give up the owner role.', 400, undefined, true)
+        return data
+      },
+    ],
+    beforeDelete: [
+      async ({ id, req }) => {
+        const others = await req.payload.count({
+          collection: 'users',
+          where: { and: [{ role: { equals: 'OWNER' } }, { id: { not_equals: id } }] },
+          req,
+        })
+        if (!others.totalDocs) throw new APIError('The last owner cannot be deleted.', 400, undefined, true)
+      },
+    ],
+  },
+  fields: [
+    { name: 'name', type: 'text', required: true },
+    {
+      name: 'role',
+      type: 'select',
+      required: true,
+      defaultValue: 'CONTENT_EDITOR',
+      saveToJWT: true,
+      options: ROLES.map((value) => ({ value, label: value.replace('_', ' ').toLowerCase().replace(/^./, (c) => c.toUpperCase()) })),
+      access: { create: allowField('owner'), update: allowField('owner') },
+    },
+  ],
+}
+
+export const Media: CollectionConfig = {
+  slug: 'media',
+  labels: { singular: 'Media file', plural: 'Media library' },
+  admin: { group: 'Administration', useAsTitle: 'alt', defaultColumns: ['filename', 'alt', 'isPrivate'] },
+  access: {
+    read: ({ req }) => (req.user ? true : { isPrivate: { not_equals: true } }),
+    create: isStaff,
+    update: isStaff,
+    delete: allow('content'),
+  },
+  upload: {
+    staticDir: 'media',
+    // SVG is left out on purpose: it can carry scripts.
+    mimeTypes: ['image/webp', 'image/jpeg', 'image/png', 'image/avif', 'audio/mpeg', 'audio/mp4', 'audio/ogg', 'application/pdf'],
+    imageSizes: [{ name: 'thumb', width: 320, height: undefined, withoutEnlargement: true }],
+    adminThumbnail: 'thumb',
+    focalPoint: false,
+  },
+  hooks: { afterChange: [revalidateAfterChange], afterDelete: [revalidateAfterDelete] },
+  fields: [
+    { name: 'alt', label: 'Description', type: 'text', required: true, admin: { description: 'What the picture shows, for people who cannot see it.' } },
+    { name: 'credit', type: 'text' },
+    { name: 'isPrivate', label: 'Staff only', type: 'checkbox', defaultValue: false, index: true, admin: { position: 'sidebar' } },
+  ],
+}
+
+export const HeroSlides = contentCollection({
+  slug: 'hero-slides',
+  labels: { singular: 'Hero window', plural: 'Hero windows' },
+  group: 'Website',
+  defaultSort: 'order',
+  admin: { useAsTitle: 'caption', defaultColumns: ['caption', 'order', '_status'], description: 'Photos in the train windows.' },
+  fields: [
+    { name: 'caption', type: 'text', required: true },
+    { name: 'photo', type: 'upload', relationTo: 'media', required: true },
+    { name: 'fullPhoto', label: 'Larger photo', type: 'upload', relationTo: 'media', admin: { description: 'Opens instead of the window photo when set.' } },
+    { name: 'wide', label: 'Wide window', type: 'checkbox', defaultValue: false },
+    focusField(),
+    orderField,
+  ],
+})
+
+export const Gallery = contentCollection({
+  slug: 'gallery',
+  labels: { singular: 'Gallery photo', plural: 'Gallery' },
+  group: 'Website',
+  defaultSort: 'order',
+  admin: { useAsTitle: 'caption', description: 'Band photographs for the press kit.' },
+  fields: [
+    ...[bilingual('caption', 'Caption', { required: true })],
+    { name: 'photo', type: 'upload', relationTo: 'media', required: true },
+    { name: 'credit', type: 'text' },
+    orderField,
+  ],
+})
+
+export const PressAssets = contentCollection({
+  slug: 'press-assets',
+  labels: { singular: 'Press item', plural: 'Press items' },
+  group: 'Website',
+  defaultSort: 'order',
+  admin: { useAsTitle: 'title', description: 'Approved logos and media coverage. Never add technical riders or contracts here.' },
+  fields: [
+    { name: 'title', type: 'text', required: true },
+    { name: 'kind', type: 'select', required: true, defaultValue: 'LOGO', options: [{ value: 'LOGO', label: 'Logo download' }, { value: 'COVERAGE', label: 'Media coverage' }] },
+    { name: 'file', type: 'upload', relationTo: 'media', admin: { condition: (data) => data?.kind === 'LOGO' } },
+    { name: 'publication', type: 'text', admin: { condition: (data) => data?.kind === 'COVERAGE' } },
+    { name: 'url', label: 'Link', type: 'text', validate: httpsUrl, admin: { condition: (data) => data?.kind === 'COVERAGE' } },
+    { name: 'publishedOn', type: 'date', admin: { condition: (data) => data?.kind === 'COVERAGE' } },
+    orderField,
+  ],
+})
+
+export const RateLimits: CollectionConfig = {
+  slug: 'rate-limits',
+  admin: { hidden: true },
+  access: { read: nobody, create: nobody, update: nobody, delete: nobody },
+  fields: [
+    { name: 'key', type: 'text', unique: true, index: true, required: true },
+    { name: 'hits', type: 'number', required: true },
+    { name: 'expiresAt', type: 'date', required: true, index: true },
+  ],
+}
