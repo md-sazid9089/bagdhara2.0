@@ -39,7 +39,8 @@ export default async function Home() {
         <Suspense><Booking copy={site.copy.booking} contact={site.settings.contact} /></Suspense>
       </main>
       <Footer content={site} line={footerLine(site)} />
-      <JourneyMotion />
+      {/* Last in line, because it moves parts of every section and each must be started first. */}
+      <Suspense><JourneyMotion /></Suspense>
     </>
   )
 }

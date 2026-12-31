@@ -4,7 +4,7 @@ import { unstable_cache } from 'next/cache'
 import { cache } from 'react'
 import type { CollectionSlug } from 'payload'
 
-import { SITE_TAG } from '@/hooks/revalidate'
+import { contentVersion, SITE_TAG } from '@/hooks/revalidate'
 import { MAX_PER_LINE } from '@/lib/constants'
 import { env, onlinePaymentsEnabled } from '@/lib/env'
 import type { Album, Concert, LiveVideo, Product, SiteContent, StoryPhoto, Track } from '@/types/content'
@@ -130,5 +130,5 @@ async function loadSite(): Promise<SiteContent> {
 }
 
 /** Cached until someone publishes a change. The time limit only covers changes made outside the app. */
-const cachedSite = unstable_cache(loadSite, ['site-content', String(env.DEMO_CONTENT)], { tags: [SITE_TAG], revalidate: 300 })
-export const getSite = cache(cachedSite)
+const cachedSite = unstable_cache(loadSite as (version: number) => Promise<SiteContent>, ['site-content', String(env.DEMO_CONTENT)], { tags: [SITE_TAG], revalidate: 300 })
+export const getSite = cache(() => cachedSite(contentVersion()))

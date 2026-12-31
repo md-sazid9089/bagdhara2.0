@@ -50,7 +50,7 @@ export function Checkout() {
   }
 
   return (
-    <form noValidate onSubmit={submit} onInput={(event) => clearError((event.target as HTMLInputElement).name)} className="tw:mt-8 tw:grid tw:items-start tw:gap-8 tw:lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+    <form noValidate onSubmit={submit} onInput={(event) => clearError((event.target as HTMLInputElement).name)} className="tw:!mt-8 tw:grid tw:items-start tw:gap-8 tw:lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
       <div className="slip tw:grid tw:gap-6">
         <h2>Delivery</h2>
         <div className="two">
@@ -95,8 +95,8 @@ export function Checkout() {
           <dt>Delivery</dt><dd>{delivery === null ? 'Choose an area' : taka(delivery)}</dd>
           <dt className="sum">Total</dt><dd className="sum">{taka(subtotal + (delivery ?? 0))}</dd>
         </dl>
-        <button className="btn big-cta tw:mt-6 tw:w-full" disabled={sending}>{sending ? 'Placing your order' : 'Place order'}</button>
-        <p className="err tw:mt-3" role="alert">{message}</p>
+        <button className="btn big-cta tw:!mt-6 tw:w-full" disabled={sending}>{sending ? 'Placing your order' : 'Place order'}</button>
+        <p className="err tw:!mt-3" role="alert">{message}</p>
       </aside>
     </form>
   )

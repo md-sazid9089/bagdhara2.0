@@ -5,6 +5,7 @@ import { getPayload, type Payload } from 'payload'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import type { Role } from '@/access'
+import { contentVersion } from '@/hooks/revalidate'
 import { OrderProblem, placeOrder } from '@/services/orders'
 import { withinLimit } from '@/services/rate-limit'
 import type { OrderInput } from '@/services/schemas'
@@ -181,4 +182,13 @@ it('counts attempts across requests', async () => {
   const results = []
   for (let i = 0; i < 4; i++) results.push(await withinLimit(payload, headers, 'test', 3, 3600))
   expect(results).toEqual([true, true, true, false])
+})
+
+it('moves the public content on when a scheduled record is published', async () => {
+  const product = await payload.create({ collection: 'products', data: { name: 'Later', price: 100, category: 'Test', text: 'x', artwork: 'tee', _status: 'draft' } })
+  await payload.jobs.queue({ task: 'schedulePublish', input: { type: 'publish', doc: { relationTo: 'products', value: product.id } } })
+  const before = contentVersion()
+  await payload.jobs.run()
+  expect((await payload.findByID({ collection: 'products', id: product.id }))._status).toBe('published')
+  expect(contentVersion()).toBeGreaterThan(before)
 })
