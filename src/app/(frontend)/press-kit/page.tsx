@@ -29,7 +29,7 @@ export default async function PressKitPage() {
               <li key={photo.id}>
                 <img src={photo.src} alt={photo.caption} loading="lazy" className="tw:aspect-[4/3] tw:w-full tw:object-cover" />
                 <p className="tw:mt-2">{photo.caption}{photo.credit && `. Photo: ${photo.credit}`}</p>
-                <a className="tw:inline-flex tw:min-h-11 tw:items-center" href={photo.src} download>Download<span className="sr">: {photo.caption}</span></a>
+                <a className="tw:inline-flex tw:min-h-11 tw:items-center" href={photo.original} download>Download<span className="sr">: {photo.caption}</span></a>
               </li>
             ))}
           </ul>
@@ -42,7 +42,7 @@ export default async function PressKitPage() {
             {kit.logos.map((logo) => (
               <li key={logo.id}>
                 <img src={logo.src} alt={logo.title} loading="lazy" className="tw:aspect-[4/3] tw:w-full tw:bg-[#0f1d19] tw:object-contain tw:p-6" />
-                <a className="tw:inline-flex tw:min-h-11 tw:items-center" href={logo.src} download>Download {logo.title}</a>
+                <a className="tw:inline-flex tw:min-h-11 tw:items-center" href={logo.original} download>Download {logo.title}</a>
               </li>
             ))}
           </ul>

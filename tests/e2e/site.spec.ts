@@ -26,6 +26,9 @@ for (const [width, height] of SIZES) {
     const boxes = await page.locator('.nav > .logo, .nav > .bag, .nav > .menu, .nav .mp-dock').evaluateAll((items) => items.map((item) => item.getBoundingClientRect()).filter((box) => box.width).map(({ left, right }) => ({ left, right })).sort((a, b) => a.left - b.left))
     boxes.reduce((before, box) => { expect(box.left).toBeGreaterThanOrEqual(before - 0.5); return box.right }, 0)
     expect(boxes.at(-1)!.right).toBeLessThanOrEqual(width)
+    // The page hides sideways overflow, so cut-off links have to be looked for.
+    const cutOff = await page.locator('footer a, footer button, footer p, main > .sec a, main > .sec button').evaluateAll((items) => items.filter((item) => !item.closest('.reel, .windows, dialog') && item.getBoundingClientRect().right > innerWidth + 1).map((item) => item.textContent))
+    expect(cutOff).toEqual([])
     expect(errors).toEqual([])
   })
 }
@@ -148,4 +151,27 @@ test('the other pages work', async ({ page }) => {
     expect(errors).toEqual([])
   }
   expect((await page.request.get('/nothing-here')).status()).toBe(404)
+})
+
+test('search engines and uptime checks get honest answers', async ({ page, request }) => {
+  expect(await (await request.get('/api/health')).json()).toEqual({ status: 'ok' })
+  expect(await (await request.get('/robots.txt')).text()).toContain('Disallow: /admin')
+  // The demo must never be listed, and its sample records are not facts.
+  expect(await (await request.get('/sitemap.xml')).text()).not.toContain('<loc>')
+  await open(page)
+  await expect(page.locator('link[rel=canonical]')).toHaveCount(1)
+  const facts = await page.locator('script[type="application/ld+json"]').textContent()
+  expect(facts).toContain('MusicGroup')
+  expect(facts).not.toMatch(/MusicEvent|"Product"/)
+})
+
+test('music and video never play together', async ({ page }) => {
+  await page.addInitScript(() => {
+    HTMLMediaElement.prototype.play = function () { setTimeout(() => this.dispatchEvent(new Event('playing'))); return Promise.resolve() }
+  })
+  await open(page)
+  await page.locator('.frame .btn').click()
+  await expect(page.locator('.frame iframe')).toHaveCount(1)
+  await page.getByRole('button', { name: 'Play Bus Sohokari' }).first().click()
+  await expect(page.locator('.frame iframe')).toHaveCount(0)
 })

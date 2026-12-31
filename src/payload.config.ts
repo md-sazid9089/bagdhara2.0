@@ -58,6 +58,8 @@ export default buildConfig({
   plugins: [
     s3Storage({
       enabled: r2Configured,
+      // Keeps the database the same with and without R2, so switching storage needs no schema change.
+      alwaysInsertFields: true,
       // Uploads go from the browser to R2, past the request size limit of serverless hosts.
       clientUploads: { access: ({ req }) => Boolean(req.user) },
       collections: { media: true },

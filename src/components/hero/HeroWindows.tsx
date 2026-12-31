@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 
 import { ArrowIcon } from '@/components/shared/Icons'
 import { Modal, type ModalHandle } from '@/components/shared/Modal'
+import { useAfterLoad } from '@/lib/client/after-load'
 import { gsap } from '@/lib/client/gsap'
 import { motion } from '@/lib/client/motion'
 import type { HeroWindow } from '@/types/content'
@@ -27,6 +28,7 @@ export function HeroWindows({ windows }: { windows: HeroWindow[] }) {
   const photo = useRef<HTMLImageElement>(null)
   const swipe = useRef<{ x: number | null; at: number }>({ x: null, at: -1e9 })
   const [index, setIndex] = useState(0)
+  const loaded = useAfterLoad()
   const [halted, setHalted] = useState(false)
   const { firstBefore, style } = layout(windows)
 
@@ -53,7 +55,7 @@ export function HeroWindows({ windows }: { windows: HeroWindow[] }) {
           {windows.map((item, i) => (
             <button key={item.id} type="button" className={`win${item.wide ? ' wide' : ''}${i >= firstBefore ? ' pre' : ''}`} aria-label={`Open photo: ${item.alt}`}>
               <span className="blind" aria-hidden="true" />
-              <span className="view"><img src={item.src} alt="" draggable={false} style={{ objectPosition: item.focus }} fetchPriority={i === 0 ? 'high' : 'low'} /></span>
+              <span className="view"><img src={item.src} alt="" draggable={false} style={{ objectPosition: item.focus }} loading={i === 0 || loaded ? 'eager' : 'lazy'} fetchPriority={i === 0 ? 'high' : 'low'} /></span>
             </button>
           ))}
         </div>

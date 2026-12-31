@@ -35,10 +35,12 @@ export function mountStory(section: HTMLElement) {
     language.lang = english ? 'bn' : 'en'
   }, { signal })
 
-  // Photos load only when the section is close.
+  // Photos and the truck load only when the section is close.
   const loader = new IntersectionObserver(([entry]) => {
     if (!entry?.isIntersecting) return
     all('.st-ph').forEach((photo) => { if (photo.dataset.src) photo.style.backgroundImage = `url("${photo.dataset.src}")` })
+    const art = one<SVGImageElement>('#st-art')
+    art.setAttribute('href', art.dataset.src!)
     loader.disconnect()
   }, { root: document, rootMargin: '150% 0px' })
   loader.observe(section)

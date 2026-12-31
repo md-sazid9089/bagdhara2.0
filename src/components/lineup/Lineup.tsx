@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { flushSync } from 'react-dom'
 
+import { useAfterLoad } from '@/lib/client/after-load'
 import { motion } from '@/lib/client/motion'
 import type { Bilingual, Member } from '@/types/content'
 
@@ -20,6 +21,7 @@ export function Lineup({ members, heading, team }: Props) {
   const journey = useRef<Journey | null>(null)
   const press = useRef({ x: 0, y: 0, scroll: 0, moving: false })
   const [active, setActive] = useState(0)
+  const loaded = useAfterLoad()
   const member = members[active]!
   const last = members.length - 1
 
@@ -55,7 +57,7 @@ export function Lineup({ members, heading, team }: Props) {
       style={{ '--accent': CHARACTERS[member.character].color, '--stops': last } as CSSProperties}
       data-first={active === 0 || undefined}
     >
-      <svg width="0" height="0" className="lu-defs" aria-hidden="true"><defs><image id="lu-art" href="/assets/illustrations/lineup-characters.webp" width="1092" height="557" /></defs></svg>
+      <svg width="0" height="0" className="lu-defs" aria-hidden="true"><defs><image id="lu-art" href={loaded ? '/assets/illustrations/lineup-characters.webp' : undefined} width="1092" height="557" /></defs></svg>
       <div id="lu-journey">
         <div id="lu-view">
           <div className="lu-scene">

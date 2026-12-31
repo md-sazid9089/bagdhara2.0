@@ -16,10 +16,12 @@ type Upload = number | Cms.Media | null | undefined
 const asDoc = <T extends object>(value: number | T | null | undefined): T | null => (value && typeof value === 'object' ? value : null)
 
 /** Media paths stay relative, so they work on any host name. */
-export const fileUrl = (value: Upload): string => {
-  const url = asDoc(value)?.url ?? ''
-  return url.startsWith(env.NEXT_PUBLIC_SITE_URL) ? url.slice(env.NEXT_PUBLIC_SITE_URL.length) : url
-}
+const relative = (url: string) =>
+  url.startsWith(env.NEXT_PUBLIC_SITE_URL) ? url.slice(env.NEXT_PUBLIC_SITE_URL.length) : url
+/** The file to show. Very large photos have a smaller copy. */
+export const fileUrl = (value: Upload): string => relative(asDoc(value)?.sizes?.large?.url || asDoc(value)?.url || '')
+/** The file exactly as staff uploaded it, for downloads. */
+export const originalUrl = (value: Upload): string => relative(asDoc(value)?.url ?? '')
 const alt = (value: Upload) => asDoc(value)?.alt ?? ''
 const src = fileUrl
 const links = (value: { platform: string; url: string }[] | null | undefined) =>

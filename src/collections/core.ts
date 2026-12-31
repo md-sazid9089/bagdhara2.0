@@ -92,7 +92,11 @@ export const Media: CollectionConfig = {
     staticDir: 'media',
     // SVG is left out on purpose: it can carry scripts.
     mimeTypes: ['image/webp', 'image/jpeg', 'image/png', 'image/avif', 'audio/mpeg', 'audio/mp4', 'audio/ogg', 'application/pdf'],
-    imageSizes: [{ name: 'thumb', width: 320, height: undefined, withoutEnlargement: true }],
+    imageSizes: [
+      { name: 'thumb', width: 320, height: undefined, withoutEnlargement: true },
+      // The website shows this one instead of a camera original. It is made only for photos wider than this.
+      { name: 'large', width: 2000, height: undefined },
+    ],
     adminThumbnail: 'thumb',
     focalPoint: false,
   },
