@@ -24,6 +24,9 @@ export function Live({ videos, copy }: { videos: LiveVideo[]; copy: SiteContent[
   const current = videos[index]!
   const isPhone = () => matchMedia('(max-width:760px)').matches
 
+  // Music and video never sound together: starting a song closes the video.
+  useEffect(() => player?.subscribe(() => { if (player.state.playing || player.state.loading) setPlaying(null) }), [player])
+
   // Each photo wipes over the last one, up or down the list.
   useEffect(() => {
     if (shown.current === index) return

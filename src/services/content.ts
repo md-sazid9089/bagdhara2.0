@@ -4,7 +4,7 @@ import { unstable_cache } from 'next/cache'
 import { cache } from 'react'
 import type { CollectionSlug } from 'payload'
 
-import { SITE_TAG } from '@/hooks/revalidate'
+import { contentVersion, SITE_TAG } from '@/hooks/revalidate'
 import { MAX_PER_LINE } from '@/lib/constants'
 import { env, onlinePaymentsEnabled } from '@/lib/env'
 import type { Album, Concert, LiveVideo, Product, SiteContent, StoryPhoto, Track } from '@/types/content'
@@ -16,10 +16,12 @@ type Upload = number | Cms.Media | null | undefined
 const asDoc = <T extends object>(value: number | T | null | undefined): T | null => (value && typeof value === 'object' ? value : null)
 
 /** Media paths stay relative, so they work on any host name. */
-export const fileUrl = (value: Upload): string => {
-  const url = asDoc(value)?.url ?? ''
-  return url.startsWith(env.NEXT_PUBLIC_SITE_URL) ? url.slice(env.NEXT_PUBLIC_SITE_URL.length) : url
-}
+const relative = (url: string) =>
+  url.startsWith(env.NEXT_PUBLIC_SITE_URL) ? url.slice(env.NEXT_PUBLIC_SITE_URL.length) : url
+/** The file to show. Very large photos have a smaller copy. */
+export const fileUrl = (value: Upload): string => relative(asDoc(value)?.sizes?.large?.url || asDoc(value)?.url || '')
+/** The file exactly as staff uploaded it, for downloads. */
+export const originalUrl = (value: Upload): string => relative(asDoc(value)?.url ?? '')
 const alt = (value: Upload) => asDoc(value)?.alt ?? ''
 const src = fileUrl
 const links = (value: { platform: string; url: string }[] | null | undefined) =>
@@ -33,7 +35,7 @@ export const toVideo = (doc: Cms.LiveVideo): LiveVideo => ({
   id: doc.id, title: doc.title, titleBn: doc.titleBn ?? '', youtubeId: doc.youtubeId, duration: doc.duration ?? '', photo: src(doc.photo),
 })
 const toAlbum = (doc: Cms.Album): Album => ({
-  title: doc.title, titleBn: doc.titleBn ?? '', note: doc.note ?? '', cover: src(doc.cover), coverAlt: alt(doc.cover),
+  title: doc.title, titleBn: doc.titleBn ?? '', year: doc.year ?? null, note: doc.note ?? '', cover: src(doc.cover), coverAlt: alt(doc.cover),
   disc: src(doc.disc) || null, discAlt: alt(doc.disc), links: links(doc.streamingLinks),
 })
 const toConcert = (doc: Cms.Concert): Concert | null => {
@@ -128,5 +130,5 @@ async function loadSite(): Promise<SiteContent> {
 }
 
 /** Cached until someone publishes a change. The time limit only covers changes made outside the app. */
-const cachedSite = unstable_cache(loadSite, ['site-content', String(env.DEMO_CONTENT)], { tags: [SITE_TAG], revalidate: 300 })
-export const getSite = cache(cachedSite)
+const cachedSite = unstable_cache(loadSite as (version: number) => Promise<SiteContent>, ['site-content', String(env.DEMO_CONTENT)], { tags: [SITE_TAG], revalidate: 300 })
+export const getSite = cache(() => cachedSite(contentVersion()))

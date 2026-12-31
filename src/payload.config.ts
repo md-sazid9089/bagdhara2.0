@@ -16,7 +16,7 @@ import { Gallery, HeroSlides, Media, PressAssets, RateLimits, Users } from './co
 import { BookingRequests, Concerts, OrganizerContacts, Venues } from './collections/events'
 import { Albums, LiveVideos, Tracks } from './collections/music'
 import { HeroSettings, Navigation, PlayerSettings, PressKit, SectionCopy, ShopSettings, SiteSettings } from './globals'
-import { emailConfigured, env, r2Configured } from './lib/env'
+import { emailConfigured, env, isLocalSite, r2Configured } from './lib/env'
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -26,6 +26,11 @@ export default buildConfig({
   csrf: [env.NEXT_PUBLIC_SITE_URL],
   graphQL: { disable: true },
   telemetry: false,
+  onInit: (payload) => {
+    if (env.NODE_ENV === 'production' && !isLocalSite && !env.TRUSTED_PROXY_COUNT) {
+      payload.logger.warn('TRUSTED_PROXY_COUNT is 0, so all visitors share one limit for bookings and orders. Set it to the number of proxies in front of the app.')
+    }
+  },
   editor: lexicalEditor(),
   sharp,
   collections: [
@@ -53,6 +58,8 @@ export default buildConfig({
   plugins: [
     s3Storage({
       enabled: r2Configured,
+      // Keeps the database the same with and without R2, so switching storage needs no schema change.
+      alwaysInsertFields: true,
       // Uploads go from the browser to R2, past the request size limit of serverless hosts.
       clientUploads: { access: ({ req }) => Boolean(req.user) },
       collections: { media: true },

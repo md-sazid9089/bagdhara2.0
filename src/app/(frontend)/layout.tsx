@@ -21,19 +21,22 @@ export async function generateMetadata(): Promise<Metadata> {
     description: settings.description,
     robots: settings.allowIndexing && !demo ? undefined : { index: false, follow: false },
     icons: { icon: '/assets/brand/crest-small.webp' },
-    openGraph: { type: 'website', siteName: 'Bagdhara', title: settings.title, description: settings.description, images: ['/assets/images/live-proticchobi.webp'] },
+    openGraph: { type: 'website', siteName: 'Bagdhara', title: settings.title, description: settings.description, images: [{ url: '/assets/images/live-proticchobi.webp', width: 1500, height: 1000, alt: 'Bagdhara on stage' }] },
+    twitter: { card: 'summary_large_image' },
   }
 }
 export const viewport: Viewport = { themeColor: '#0F1D19', viewportFit: 'cover' }
 
 // The train starts off-screen only when it can arrive. If the main script fails, CSS brings it in after 3 seconds.
 const ARRIVE = `if(location.pathname==='/'&&!location.hash&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('arrive')`
+// Pictures further down wait until the first screen has loaded, or until the visitor starts to scroll.
+const EARLY = `{const r=document.documentElement,go=()=>r.classList.remove('early');if(!location.hash&&!scrollY){r.classList.add('early');addEventListener('load',go,{once:true});addEventListener('scroll',go,{once:true,passive:true});setTimeout(go,6000)}}`
 
 export default async function Layout({ children }: { children: ReactNode }) {
   const { navigation, tracks, player, products, shop } = await getSite()
   return (
     <html lang="en" suppressHydrationWarning data-scroll-behavior="smooth">
-      <head><script dangerouslySetInnerHTML={{ __html: ARRIVE }} /></head>
+      <head><script dangerouslySetInnerHTML={{ __html: `${ARRIVE};${EARLY}` }} /></head>
       <body>
         <a className="skip" href="#content">Skip to content</a>
         <PlayerProvider tracks={tracks} config={player}>

@@ -8,7 +8,7 @@ export function StoryTruck() {
       aria-label="Bagdhara Paribahan, the band's cartoon truck"
     >
       <defs>
-        <image id="st-art" href="/assets/illustrations/truck.webp" width="968" height="561" />
+        <image id="st-art" data-src="/assets/illustrations/truck.webp" width="968" height="561" />
         <clipPath id="st-h0">
           <circle cx="168" cy="480" r="44" />
         </clipPath>

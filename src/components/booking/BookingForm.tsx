@@ -64,6 +64,7 @@ export function BookingForm() {
   }
   return (
     <form id="bookform" className="slip" noValidate ref={form} onSubmit={submit} onInput={(event) => clearError((event.target as HTMLInputElement).name)}>
+      <p className="needed">We need your name, phone and city. The rest is optional.</p>
       <div className="two">
         <Field name="fullName" label="Your name" error={errors.fullName} required>{(field) => <input {...field} autoComplete="name" maxLength={120} />}</Field>
         <Field name="organization" label="Organization" error={errors.organization}>{(field) => <input {...field} autoComplete="organization" maxLength={160} />}</Field>

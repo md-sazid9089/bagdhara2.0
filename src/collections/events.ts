@@ -1,6 +1,7 @@
-import type { CollectionConfig } from 'payload'
+import { APIError, type CollectionBeforeChangeHook, type CollectionConfig } from 'payload'
 
 import { allow, allowField, hiddenUnless } from '@/access'
+import { keepWhileUsed } from '@/hooks/references'
 import { convertBooking } from '@/services/convert-booking'
 import { BOOKING_STATUSES, CONCERT_STATUSES, EVENT_TYPES } from '@/lib/constants'
 
@@ -9,8 +10,33 @@ import { bilingual, contentCollection, httpsUrl, orderField, slugField } from '.
 const labels = (values: readonly string[]) =>
   values.map((value) => ({ value, label: value.replaceAll('_', ' ').toLowerCase().replace(/^./, (c) => c.toUpperCase()) }))
 
+const refuse = (message: string) => new APIError(message, 400, undefined, true)
+
+/** A public concert needs a public venue. Otherwise the website would leave the concert out without a word. */
+const needsPublishedVenue: CollectionBeforeChangeHook = async ({ data, originalDoc, req }) => {
+  const concert = { ...originalDoc, ...data }
+  if (concert._status !== 'published' || !concert.isPublic || !concert.venue) return data
+  const id = typeof concert.venue === 'object' ? concert.venue.id : concert.venue
+  const venue = await req.payload.findByID({ collection: 'venues', id, depth: 0, disableErrors: true, req })
+  if (venue?._status !== 'published') {
+    throw refuse(`The venue "${venue?.name ?? id}" is still a draft. Check its name and city, publish it, and then publish this concert.`)
+  }
+  return data
+}
+const keepsPublicConcerts: CollectionBeforeChangeHook = async ({ data, originalDoc, req }) => {
+  if (originalDoc?._status !== 'published' || data._status !== 'draft') return data
+  const { docs } = await req.payload.find({
+    collection: 'concerts', depth: 0, limit: 1, req,
+    where: { and: [{ venue: { equals: originalDoc.id } }, { _status: { equals: 'published' } }, { isPublic: { equals: true } }] },
+  })
+  if (docs[0]) throw refuse(`The public concert "${docs[0].title}" takes place here. Unpublish the concert first.`)
+  return data
+}
+
 export const Venues = contentCollection({
   slug: 'venues',
+  beforeChange: [keepsPublicConcerts],
+  beforeDelete: [keepWhileUsed([{ collection: 'concerts', fields: ['venue'], label: 'concert', title: 'title' }])],
   area: 'events',
   group: 'Events',
   admin: { useAsTitle: 'name', defaultColumns: ['name', 'city'] },
@@ -26,6 +52,7 @@ export const Venues = contentCollection({
 
 const concerts = contentCollection({
   slug: 'concerts',
+  beforeChange: [needsPublishedVenue],
   area: 'events',
   group: 'Events',
   sample: true,

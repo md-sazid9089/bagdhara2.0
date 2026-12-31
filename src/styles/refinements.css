@@ -87,6 +87,7 @@ select {
 }
 select:focus { outline: 0; background-color: #dde08f80; box-shadow: 0 5px 0 -2px var(--lime), 0 6px 0 -1px var(--deep); }
 .slip .btn:disabled { opacity: 0.7; cursor: progress; }
+.needed { margin: 0; font-size: 1rem; }
 .trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 .sent { display: grid; gap: 16px; justify-items: start; }
 .sent h3 { font-size: clamp(1.625rem, 3vw, 2.25rem); }
@@ -109,3 +110,12 @@ body:has(.page) .foot { margin-top: 0; }
 
 /* 10. Landscape phones with a notch, and touch targets. */
 .reel a, .map, .end nav a { touch-action: manipulation; }
+
+/* 11. The footer has one more link than the reference, so its row may wrap on tablets and landscape phones. */
+@media (min-width: 761px) and (max-width: 1060px) {
+  .end nav { flex-wrap: wrap; justify-content: flex-end; }
+}
+
+/* 12. Large pictures below the first screen load after it. The class is set and removed in the page head. */
+.early { --station: none; --canopy: none; --crest: none; --cover: none; --disc: none; --steel: none; }
+.early .set { --cover: none !important; --disc: none !important; }

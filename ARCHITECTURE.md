@@ -57,7 +57,7 @@ An order keeps its own copy of names and prices, so later product changes do not
 
 ## Routes
 
-Public: `/`, `/press-kit`, `/join`, `/checkout`, `/order/[token]`.
+Public: `/`, `/press-kit`, `/join`, `/checkout`, `/order/[token]`, `/sitemap.xml`, `/robots.txt`. `/api/health` tells an uptime monitor whether the app and its database answer.
 
 Public endpoints under `/api/site`: `bookings`, `orders`, `subscribe`, `track`, `payments/ipn`, `payments/return`. The form endpoints check the origin, validate with Zod and limit the rate per visitor.
 
@@ -79,11 +79,13 @@ The server checks each role in the access rules, not only in the interface.
 
 ## Publishing
 
-Content has drafts, versions and scheduled publishing. Publishing refreshes the website's cached content, so no deployment is needed. A concert also needs "Approved for the public website". Records marked as samples appear only with `DEMO_CONTENT=true`.
+Content has drafts, versions and scheduled publishing. Publishing refreshes the website's cached content, so no deployment is needed. `src/instrumentation.ts` starts the timer for scheduled publishing with the server. A concert also needs "Approved for the public website". A photo, venue or album in use cannot be deleted. Records marked as samples appear only with `DEMO_CONTENT=true`.
 
 ## Media
 
-Files go to Cloudflare R2 when all four `R2_*` values are set, straight from the browser. The bucket needs a CORS rule that allows `PUT` from the website's address. Without them files go to `./media`, which suits local work only.
+Files go to Cloudflare R2 when all four `R2_*` values are set, straight from the browser. The bucket needs a CORS rule that allows `PUT` from the website's address. Without them files go to `./media`, which suits local work only. The R2 columns always exist in the database, so switching needs no migration. Start R2 with an empty `./media`.
+
+Photos also get a copy of up to 2000 px, which the website shows. The press kit offers the original.
 
 A song plays its uploaded recording. Without one, the player offers the official YouTube video. If neither works, it says so and never shows a playing state.
 

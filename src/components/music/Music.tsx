@@ -18,6 +18,7 @@ export function Music({ album, tracks }: { album: Album; tracks: Track[] }) {
   const shownIndex = useRef(state.index)
   const current = tracks[state.index]
 
+  useEffect(() => { if (tracks.length) player?.sync(tracks) }, [player, tracks])
   useEffect(() => {
     spin.current = gsap.to(disc.current, { rotation: 360, duration: 14, ease: 'none', repeat: -1 }).timeScale(0)
     return () => void spin.current?.kill()

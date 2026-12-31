@@ -3,7 +3,7 @@ import type { CollectionSlug, ServerProps, Where } from 'payload'
 
 import { hasArea } from '@/access'
 import { runSql, sql } from '@/lib/db'
-import { taka } from '@/lib/rules'
+import { dhakaDay, taka } from '@/lib/rules'
 
 const day = (value?: string | null) => (value ? new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dhaka', day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(value)) : 'No date')
 const time = (value: string) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dhaka', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(value))
@@ -27,9 +27,10 @@ export async function Dashboard({ payload, user }: ServerProps) {
   const events = hasArea(user, 'events')
   const commerce = hasArea(user, 'commerce')
   const audience = hasArea(user, 'audience')
-  const now = new Date().toISOString()
+  // Like the website: a concert stays upcoming until its day in Dhaka is over.
+  const today = new Date(`${dhakaDay(new Date())}T00:00:00+06:00`).toISOString()
   const count = async (when: boolean, collection: CollectionSlug, where: Where = {}) => (when ? (await payload.count({ collection, where })).totalDocs : 0)
-  const upcoming: Where = { and: [{ date: { greater_than_equal: now } }, { eventStatus: { not_in: ['CANCELLED', 'COMPLETED'] } }, { isSample: { not_equals: true } }] }
+  const upcoming: Where = { and: [{ date: { greater_than_equal: today } }, { eventStatus: { not_in: ['CANCELLED', 'COMPLETED'] } }, { isSample: { not_equals: true } }] }
 
   const [tracks, concerts, bookings, openOrders, subscribers, plays, lowStock, nextConcerts, inbox, orders] = await Promise.all([
     count(content, 'tracks', { _status: { equals: 'published' } }),

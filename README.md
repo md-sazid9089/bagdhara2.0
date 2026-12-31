@@ -12,13 +12,13 @@ cp .env.example .env        # then set PAYLOAD_SECRET, for example with: openssl
 pnpm db:up                  # PostgreSQL in Docker
 pnpm migrate
 pnpm seed:demo              # verified content plus samples; use `pnpm seed` for verified content only
-pnpm owner:create           # asks for the email address, name and password
+pnpm owner:create           # asks for the email address, name and password (12 characters or more)
 pnpm dev
 ```
 
 The website is at http://localhost:3000 and the dashboard at http://localhost:3000/admin.
 
-Samples are visible only while `DEMO_CONTENT=true`. Keep it `false` in staging and production.
+Samples are visible only while `DEMO_CONTENT=true`. Keep it `false` in staging and production: a production server with a public address refuses to start with it.
 
 ## Commands
 
@@ -37,5 +37,6 @@ The browser tests write a booking and an order. Never point them at a real datab
 
 - [ARCHITECTURE.md](ARCHITECTURE.md): structure, data, workflows and deployment
 - [PROGRESS.md](PROGRESS.md): what is done and what is left
+- [QA_REPORT.md](QA_REPORT.md): independent audit, open issues and readiness
 - [FINAL_REPORT.md](FINAL_REPORT.md): state of the first build
 - `reference/`: the approved design, exactly as delivered

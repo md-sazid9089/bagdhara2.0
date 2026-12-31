@@ -46,6 +46,11 @@ if (!parsed.success) {
 
 export const env = parsed.data
 
+export const isLocalSite = /^http:\/\/(localhost|127\.0\.0\.1)(:|$)/.test(env.NEXT_PUBLIC_SITE_URL)
+if (env.NODE_ENV === 'production' && env.DEMO_CONTENT && !isLocalSite) {
+  throw new Error('DEMO_CONTENT shows sample concerts and lets sample products be ordered. Set it to false for a public website.')
+}
+
 export const r2Configured = Boolean(
   env.R2_ENDPOINT && env.R2_BUCKET && env.R2_ACCESS_KEY_ID && env.R2_SECRET_ACCESS_KEY,
 )

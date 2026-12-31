@@ -2,7 +2,7 @@ import type { CollectionConfig } from 'payload'
 
 import { allow, allowField, hasArea, hiddenUnless, nobody } from '@/access'
 import { ORDER_STATUSES, PAYMENT_STATUSES } from '@/lib/constants'
-import { applyMovement, enforceOrderRules, recordInitialStock, syncPayments } from '@/hooks/commerce'
+import { applyMovement, deleteUnsoldVariant, deleteUnsoldVariants, enforceOrderRules, recordInitialStock, syncPayments } from '@/hooks/commerce'
 
 import { revalidateAfterChange, revalidateAfterDelete } from '@/hooks/revalidate'
 
@@ -14,6 +14,7 @@ const locked = { access: { update: () => false }, admin: { readOnly: true } }
 
 export const Products = contentCollection({
   slug: 'products',
+  beforeDelete: [deleteUnsoldVariants],
   area: 'commerce',
   group: 'Commerce',
   sample: true,
@@ -49,7 +50,7 @@ export const ProductVariants: CollectionConfig = {
   defaultSort: 'sku',
   admin: { group: 'Commerce', useAsTitle: 'sku', defaultColumns: ['sku', 'product', 'label', 'stock', 'lowStockAt', 'active'], hidden: hiddenUnless('commerce') },
   access: { read: allow('commerce'), create: allow('commerce'), update: allow('commerce'), delete: allow('commerce') },
-  hooks: { afterChange: [recordInitialStock, revalidateAfterChange], afterDelete: [revalidateAfterDelete] },
+  hooks: { beforeDelete: [deleteUnsoldVariant], afterChange: [recordInitialStock, revalidateAfterChange], afterDelete: [revalidateAfterDelete] },
   fields: [
     { name: 'product', type: 'relationship', relationTo: 'products', required: true, index: true },
     { type: 'row', fields: [{ name: 'sku', label: 'SKU', type: 'text', required: true, unique: true }, { name: 'label', label: 'Size or option', type: 'text', admin: { description: 'Leave empty when the product has only one version.' } }] },

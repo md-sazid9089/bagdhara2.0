@@ -4,7 +4,7 @@ export type Link = { label: string; url: string }
 
 export type HeroWindow = { id: number; src: string; fullSrc: string; alt: string; wide: boolean; focus: string }
 export type Track = { id: number; title: string; titleBn: string; duration: string; src: string | null; youtubeId: string | null; links: Link[] }
-export type Album = { title: string; titleBn: string; note: string; cover: string; coverAlt: string; disc: string | null; discAlt: string; links: Link[] }
+export type Album = { year: number | null; title: string; titleBn: string; note: string; cover: string; coverAlt: string; disc: string | null; discAlt: string; links: Link[] }
 export type PlayerConfig = { startId: number | null; autoplay: boolean; volume: number; songVolume: number }
 
 export type Concert = {

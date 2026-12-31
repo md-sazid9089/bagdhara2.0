@@ -9,6 +9,8 @@ import { Writable } from 'node:stream'
 import config from '@payload-config'
 import { getPayload } from 'payload'
 
+import { MIN_PASSWORD } from '@/lib/constants'
+
 const payload = await getPayload({ config })
 const fail = (message: string): never => {
   console.error(message)
@@ -26,13 +28,13 @@ if (!/^\S+@\S+\.\S+$/.test(email)) fail('Enter a full email address.')
 
 let password = process.env.OWNER_PASSWORD ?? ''
 if (!password) {
-  process.stdout.write('Password (at least 12 characters, not shown): ')
+  process.stdout.write(`Password (at least ${MIN_PASSWORD} characters, not shown): `)
   const hidden = createInterface({ input: process.stdin, output: new Writable({ write: (_chunk, _encoding, done) => done() }), terminal: true })
   password = await hidden.question('')
   hidden.close()
   process.stdout.write('\n')
 }
-if (password.length < 12) fail('Use a password with at least 12 characters.')
+if (password.length < MIN_PASSWORD) fail(`Use a password with at least ${MIN_PASSWORD} characters.`)
 
 await payload.create({ collection: 'users', data: { email, name: name || 'Owner', role: 'OWNER', password } })
 console.log(`Owner created for ${email}. Sign in at /admin.`)

@@ -1,4 +1,4 @@
-import type { CollectionConfig, Field, TextFieldSingleValidation } from 'payload'
+import type { CollectionBeforeChangeHook, CollectionBeforeDeleteHook, CollectionConfig, Field, TextFieldSingleValidation } from 'payload'
 
 import { allow, publishedOr, samplesHidden, hiddenUnless, type Area } from '@/access'
 import { revalidateAfterChange, revalidateAfterDelete } from '@/hooks/revalidate'
@@ -93,13 +93,15 @@ export const streamingLinks: Field = {
 }
 
 type ContentOptions = Omit<CollectionConfig, 'access' | 'versions' | 'hooks'> & {
+  beforeChange?: CollectionBeforeChangeHook[]
+  beforeDelete?: CollectionBeforeDeleteHook[]
   area?: Area
   group: string
   sample?: boolean
 }
 
 /** A public content type: drafts, revisions, scheduled publishing and cache expiry included. */
-export function contentCollection({ area = 'content', group, sample, ...config }: ContentOptions): CollectionConfig {
+export function contentCollection({ area = 'content', group, sample, beforeChange = [], beforeDelete = [], ...config }: ContentOptions): CollectionConfig {
   return {
     ...config,
     fields: sample ? [...config.fields, sampleField] : config.fields,
@@ -112,6 +114,6 @@ export function contentCollection({ area = 'content', group, sample, ...config }
       delete: allow(area),
     },
     versions: { drafts: { schedulePublish: true }, maxPerDoc: 25 },
-    hooks: { afterChange: [revalidateAfterChange], afterDelete: [revalidateAfterDelete] },
+    hooks: { beforeChange, beforeDelete, afterChange: [revalidateAfterChange], afterDelete: [revalidateAfterDelete] },
   }
 }

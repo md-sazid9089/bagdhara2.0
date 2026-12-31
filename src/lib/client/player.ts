@@ -51,7 +51,7 @@ export class Player {
   private videoHost: HTMLElement | null = null
   state: PlayerState
 
-  constructor(readonly tracks: Track[], private config: PlayerConfig) {
+  constructor(public tracks: Track[], private config: PlayerConfig) {
     let saved: { open?: boolean; wants?: boolean; time?: number; track?: number } = {}
     try {
       saved = JSON.parse(localStorage.getItem(STORE) ?? '{}') ?? {}
@@ -78,6 +78,17 @@ export class Player {
     if (this.channel) this.channel.onmessage = () => { if (this.state.playing || this.state.loading) this.pause(false) }
     // Any other sound on the page stops the music.
     document.addEventListener('play', (event) => { if (event.target !== audio) this.pause(false) }, true)
+  }
+
+  /** Takes over songs that staff changed while this visit was open. The current song stays selected. */
+  sync = (tracks: Track[]) => {
+    if (JSON.stringify(tracks) === JSON.stringify(this.tracks)) return
+    const id = this.track?.id
+    const index = tracks.findIndex((item) => item.id === id)
+    if (index < 0) this.pause(false)
+    this.tracks = tracks
+    this.broken = { file: new Set(), video: new Set() }
+    this.update({ index: Math.max(0, index), ...this.derive(Math.max(0, index)) })
   }
 
   get track() { return this.tracks[this.state.index] }
