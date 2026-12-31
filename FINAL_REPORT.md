@@ -1,5 +1,7 @@
 # Final report: first build
 
+This is the state before the independent audit. [QA_REPORT.md](QA_REPORT.md) has the current results and corrects some statements here.
+
 Branch `claude/project-thread-s6xjjt`, base `main`. The head of the branch is the reported state.
 
 ## Completed
