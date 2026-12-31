@@ -1,3 +1,5 @@
+import type { Metadata } from 'next'
+
 import { Booking } from '@/components/booking/Booking'
 import { Hero } from '@/components/hero/Hero'
 import { Footer } from '@/components/layout/Footer'
@@ -9,8 +11,12 @@ import { JourneyMotion } from '@/components/shared/JourneyMotion'
 import { Story } from '@/components/story/Story'
 import { Tour } from '@/components/tour/Tour'
 import { isPastConcert } from '@/lib/rules'
+import { env } from '@/lib/env'
 import { footerLine } from '@/lib/footer-line'
+import { structuredData } from '@/lib/structured-data'
 import { getSite } from '@/services/content'
+
+export const metadata: Metadata = { alternates: { canonical: '/' } }
 
 export default async function Home() {
   const site = await getSite()
@@ -19,6 +25,7 @@ export default async function Home() {
   const previous = site.concerts.filter((concert) => isPastConcert(concert.date, concert.status)).reverse()
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData(site, upcoming, env.NEXT_PUBLIC_SITE_URL)).replaceAll('<', '\\u003c') }} />
       <main id="content">
         <Hero signs={site.signs} windows={site.windows} title={site.settings.title} />
         {site.album && <Music album={site.album} tracks={site.tracks} />}

@@ -42,7 +42,10 @@ export function Checkout() {
     if (!answer.ok) return
     setLeaving(true)
     clear()
-    if (answer.data.url.startsWith('/')) router.push(answer.data.url)
+    if (answer.data.url.startsWith('/')) {
+      router.push(answer.data.url)
+      router.refresh() // the shared layout still holds the stock from before this order
+    }
     else location.assign(answer.data.url)
   }
 

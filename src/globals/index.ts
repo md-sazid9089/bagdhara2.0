@@ -81,9 +81,11 @@ export const PlayerSettings = siteGlobal('player-settings', 'Player settings', '
   ] },
 ])
 
+const wholeTaka = (value: unknown) => value === null || value === undefined || (Number.isInteger(value) && Number(value) >= 0) || 'Use whole taka.'
+
 export const ShopSettings = siteGlobal('shop-settings', 'Shop settings', 'Commerce', [
   { name: 'checkoutOpen', label: 'Accept orders', type: 'checkbox', defaultValue: false },
-  { type: 'row', fields: [{ name: 'deliveryInside', label: 'Delivery inside the home city (BDT)', type: 'number', min: 0 }, { name: 'deliveryOutside', label: 'Delivery to the rest of Bangladesh (BDT)', type: 'number', min: 0 }] },
+  { type: 'row', fields: [{ name: 'deliveryInside', label: 'Delivery inside the home city (BDT)', type: 'number', min: 0, validate: wholeTaka }, { name: 'deliveryOutside', label: 'Delivery to the rest of Bangladesh (BDT)', type: 'number', min: 0, validate: wholeTaka }] },
   { name: 'homeCity', type: 'text', defaultValue: 'Chattogram' },
   { name: 'priceNote', label: 'Note under sample prices', type: 'text' },
   { name: 'bagNote', label: 'Note in the bag while the shop is closed', type: 'textarea' },

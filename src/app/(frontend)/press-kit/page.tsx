@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { SimplePage } from '@/components/layout/SimplePage'
 import { getPressKit } from '@/services/press-kit'
 
-export const metadata: Metadata = { title: 'Press kit', description: 'Biography, photographs, logos, songs and videos of Bagdhara for media and organizers.' }
+export const metadata: Metadata = { alternates: { canonical: '/press-kit' }, title: 'Press kit', description: 'Biography, photographs, logos, songs and videos of Bagdhara for media and organizers.' }
 
 export default async function PressKitPage() {
   const kit = await getPressKit()
@@ -52,20 +52,20 @@ export default async function PressKitPage() {
         {kit.songs.length > 0 && (
           <section>
             <h2>Selected songs</h2>
-            <ul className="goods">{kit.songs.map((song) => <li key={song.id}><span>{song.youtubeId ? <a href={`https://www.youtube.com/watch?v=${song.youtubeId}`} target="_blank" rel="noopener">{song.title}</a> : song.title}<small lang="bn">{song.titleBn}</small></span><time>{song.duration}</time></li>)}</ul>
+            <ul className="goods">{kit.songs.map((song) => <li key={song.id}><span>{song.youtubeId ? <a href={`https://www.youtube.com/watch?v=${song.youtubeId}`} target="_blank" rel="noopener" className="tw:inline-flex tw:min-h-11 tw:items-center">{song.title}</a> : song.title}<small lang="bn">{song.titleBn}</small></span><time>{song.duration}</time></li>)}</ul>
           </section>
         )}
         {kit.videos.length > 0 && (
           <section>
             <h2>Live videos</h2>
-            <ul className="goods">{kit.videos.map((video) => <li key={video.id}><span><a href={`https://www.youtube.com/watch?v=${video.youtubeId}`} target="_blank" rel="noopener">{video.title}</a><small lang="bn">{video.titleBn}</small></span><time>{video.duration}</time></li>)}</ul>
+            <ul className="goods">{kit.videos.map((video) => <li key={video.id}><span><a href={`https://www.youtube.com/watch?v=${video.youtubeId}`} target="_blank" rel="noopener" className="tw:inline-flex tw:min-h-11 tw:items-center">{video.title}</a><small lang="bn">{video.titleBn}</small></span><time>{video.duration}</time></li>)}</ul>
           </section>
         )}
       </div>
       {kit.coverage.length > 0 && (
         <section className="tw:mt-14">
           <h2>In the media</h2>
-          <ul className="goods">{kit.coverage.map((item) => <li key={item.id}><span>{item.url ? <a href={item.url} target="_blank" rel="noopener">{item.title}</a> : item.title}<small>{item.publication}</small></span></li>)}</ul>
+          <ul className="goods">{kit.coverage.map((item) => <li key={item.id}><span>{item.url ? <a href={item.url} target="_blank" rel="noopener" className="tw:inline-flex tw:min-h-11 tw:items-center">{item.title}</a> : item.title}<small>{item.publication}</small></span></li>)}</ul>
         </section>
       )}
       <section className="tw:mt-14">

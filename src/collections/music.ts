@@ -1,3 +1,5 @@
+import { keepWhileUsed } from '@/hooks/references'
+
 import { bilingual, contentCollection, orderField, slugField, streamingLinks } from './shared'
 
 export const YOUTUBE_ID = /^[\w-]{11}$/
@@ -15,6 +17,7 @@ const durationField = {
 
 export const Albums = contentCollection({
   slug: 'albums',
+  beforeDelete: [keepWhileUsed([{ collection: 'tracks', fields: ['album'], label: 'song', title: 'title' }])],
   group: 'Music',
   defaultSort: 'order',
   admin: { useAsTitle: 'title', defaultColumns: ['title', 'year', 'featured', '_status'] },

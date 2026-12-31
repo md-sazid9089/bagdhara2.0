@@ -33,7 +33,7 @@ export const toVideo = (doc: Cms.LiveVideo): LiveVideo => ({
   id: doc.id, title: doc.title, titleBn: doc.titleBn ?? '', youtubeId: doc.youtubeId, duration: doc.duration ?? '', photo: src(doc.photo),
 })
 const toAlbum = (doc: Cms.Album): Album => ({
-  title: doc.title, titleBn: doc.titleBn ?? '', note: doc.note ?? '', cover: src(doc.cover), coverAlt: alt(doc.cover),
+  title: doc.title, titleBn: doc.titleBn ?? '', year: doc.year ?? null, note: doc.note ?? '', cover: src(doc.cover), coverAlt: alt(doc.cover),
   disc: src(doc.disc) || null, discAlt: alt(doc.disc), links: links(doc.streamingLinks),
 })
 const toConcert = (doc: Cms.Concert): Concert | null => {

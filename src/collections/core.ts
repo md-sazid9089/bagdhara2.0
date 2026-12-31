@@ -1,7 +1,9 @@
 import { APIError, type CollectionConfig } from 'payload'
 
 import { allow, allowField, hasArea, hiddenUnless, isStaff, nobody, ROLES } from '@/access'
+import { keepWhileUsed } from '@/hooks/references'
 import { revalidateAfterChange, revalidateAfterDelete } from '@/hooks/revalidate'
+import { MIN_PASSWORD } from '@/lib/constants'
 
 import { bilingual, contentCollection, focusField, httpsUrl, orderField } from './shared'
 
@@ -32,6 +34,16 @@ export const Users: CollectionConfig = {
     },
   ],
   hooks: {
+    beforeValidate: [
+      ({ data }) => {
+        // Payload itself accepts three characters.
+        const password: unknown = data?.password
+        if (typeof password === 'string' && password && password.length < MIN_PASSWORD) {
+          throw new APIError(`Use a password with at least ${MIN_PASSWORD} characters.`, 400, undefined, true)
+        }
+        return data
+      },
+    ],
     beforeChange: [
       async ({ data, originalDoc, operation, req }) => {
         if (operation !== 'update' || originalDoc?.role !== 'OWNER' || !data.role || data.role === 'OWNER') return data
@@ -72,7 +84,8 @@ export const Media: CollectionConfig = {
   access: {
     read: ({ req }) => (req.user ? true : { isPrivate: { not_equals: true } }),
     create: isStaff,
-    update: isStaff,
+    // Shop staff add product photos, but cannot replace or hide the band's files.
+    update: allow('content'),
     delete: allow('content'),
   },
   upload: {
@@ -83,7 +96,23 @@ export const Media: CollectionConfig = {
     adminThumbnail: 'thumb',
     focalPoint: false,
   },
-  hooks: { afterChange: [revalidateAfterChange], afterDelete: [revalidateAfterDelete] },
+  hooks: {
+    beforeDelete: [
+      keepWhileUsed([
+        { collection: 'hero-slides', fields: ['photo', 'fullPhoto'], label: 'hero window', title: 'caption' },
+        { collection: 'band-members', fields: ['photo'], label: 'band member', title: 'name' },
+        { collection: 'story-milestones', fields: ['bigPhoto', 'smallPhoto'], label: 'story milestone', title: 'title' },
+        { collection: 'live-videos', fields: ['photo'], label: 'live video', title: 'title' },
+        { collection: 'gallery', fields: ['photo'], label: 'gallery photo', title: 'caption' },
+        { collection: 'press-assets', fields: ['file'], label: 'press item', title: 'title' },
+        { collection: 'albums', fields: ['cover', 'disc'], label: 'album', title: 'title' },
+        { collection: 'tracks', fields: ['audio'], label: 'song', title: 'title' },
+        { collection: 'products', fields: ['photos'], label: 'product', title: 'name' },
+      ]),
+    ],
+    afterChange: [revalidateAfterChange],
+    afterDelete: [revalidateAfterDelete],
+  },
   fields: [
     { name: 'alt', label: 'Description', type: 'text', required: true, admin: { description: 'What the picture shows, for people who cannot see it.' } },
     { name: 'credit', type: 'text' },

@@ -82,6 +82,16 @@ describe('orders', () => {
     await payload.update({ collection: 'products', id: productId, data: { isSample: false } })
     await expect(payload.create({ collection: 'inventory-movements', data: { variant: variant.id, change: -50, reason: 'CORRECTION' } })).rejects.toThrow('not enough stock')
   })
+  it('deletes an unsold product with its stock records, but keeps a sold one', async () => {
+    const product = await payload.create({ collection: 'products', data: { name: 'Mistake', price: 1, category: 'Test', text: 'x', artwork: 'tee' } })
+    const unsold = await payload.create({ collection: 'product-variants', data: { product: product.id, sku: 'T-2', stock: 3 } })
+    await payload.delete({ collection: 'products', id: product.id })
+    expect((await payload.count({ collection: 'product-variants', where: { id: { equals: unsold.id } } })).totalDocs).toBe(0)
+    await expect(payload.delete({ collection: 'products', id: productId })).rejects.toThrow('part of an order')
+    await expect(payload.delete({ collection: 'product-variants', id: variant.id })).rejects.toThrow('part of an order')
+  })
+  it('takes delivery charges in whole taka only', async () =>
+    await expect(payload.updateGlobal({ slug: 'shop-settings', data: { deliveryInside: 60.5 } })).rejects.toThrow())
   it('refuses online payment while it is not configured', async () =>
     await expect(placeOrder(payload, order(1, { paymentMethod: 'SSLCOMMERZ' }))).rejects.toThrow('not available'))
 })
@@ -117,7 +127,17 @@ describe('permissions', () => {
     // An unpublished edit of a published record stays out of sight too.
     await payload.update({ collection: 'albums', id: album.id, data: { title: 'Secret title' }, draft: true })
     expect((await albums()).docs[0]!.title).toBe('Draft album')
-    await payload.delete({ collection: 'media', id: media.id }).catch(() => {})
+    await expect(payload.delete({ collection: 'media', id: media.id })).rejects.toThrow('still used by album "Secret title"')
+    const track = await payload.create({ collection: 'tracks', data: { title: 'Song', album: album.id, _status: 'draft' }, draft: true })
+    await expect(payload.delete({ collection: 'albums', id: album.id })).rejects.toThrow('still used by song "Song"')
+    await payload.delete({ collection: 'tracks', id: track.id })
+    await payload.delete({ collection: 'albums', id: album.id })
+    await payload.delete({ collection: 'media', id: media.id })
+  })
+  it('refuses short passwords and keeps shop staff away from band files', async () => {
+    await expect(payload.create({ collection: 'users', data: { name: 'x', email: 'weak@example.test', password: 'short', role: 'MANAGER' } })).rejects.toThrow('at least 12')
+    await expect(payload.update({ collection: 'users', id: users.MANAGER.id, data: { password: 'short' } })).rejects.toThrow('at least 12')
+    await expect(payload.update({ collection: 'media', id: 1, data: { alt: 'x' }, user: users.SHOP_MANAGER, overrideAccess: false })).rejects.toThrow()
   })
 })
 
@@ -142,7 +162,14 @@ describe('bookings', () => {
     const { docs } = await payload.find({ collection: 'concerts', draft: true })
     await payload.update({ collection: 'concerts', id: docs[0]!.id, data: { _status: 'published' } })
     expect((await publicConcerts()).totalDocs).toBe(0)
-    await payload.update({ collection: 'concerts', id: docs[0]!.id, data: { isPublic: true } })
+    // The venue came from the organizer, so it is a draft too. Approving the concert must say so instead of hiding it.
+    const approve = () => payload.update({ collection: 'concerts', id: docs[0]!.id, data: { isPublic: true } })
+    await expect(approve()).rejects.toThrow('still a draft')
+    const venue = (await payload.find({ collection: 'venues', draft: true })).docs[0]!
+    await payload.update({ collection: 'venues', id: venue.id, data: { _status: 'published' } })
+    await approve()
+    await expect(payload.update({ collection: 'venues', id: venue.id, data: { _status: 'draft' } })).rejects.toThrow('Unpublish the concert first')
+    await expect(payload.delete({ collection: 'venues', id: venue.id })).rejects.toThrow('still used by')
     const shown = await publicConcerts()
     expect(shown.totalDocs).toBe(1)
     expect(JSON.stringify(shown.docs)).not.toMatch(/Organizer|01700000000|booking/)

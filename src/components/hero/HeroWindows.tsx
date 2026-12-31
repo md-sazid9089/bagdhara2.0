@@ -53,7 +53,7 @@ export function HeroWindows({ windows }: { windows: HeroWindow[] }) {
           {windows.map((item, i) => (
             <button key={item.id} type="button" className={`win${item.wide ? ' wide' : ''}${i >= firstBefore ? ' pre' : ''}`} aria-label={`Open photo: ${item.alt}`}>
               <span className="blind" aria-hidden="true" />
-              <span className="view"><img src={item.src} alt="" draggable={false} style={{ objectPosition: item.focus }} fetchPriority={i === 0 ? 'high' : undefined} /></span>
+              <span className="view"><img src={item.src} alt="" draggable={false} style={{ objectPosition: item.focus }} fetchPriority={i === 0 ? 'high' : 'low'} /></span>
             </button>
           ))}
         </div>

@@ -8,3 +8,4 @@ export const ANALYTICS_TYPES = ['page_view', 'play_start', 'track_listen', 'tick
 export type OrderStatus = (typeof ORDER_STATUSES)[number]
 export type AnalyticsType = (typeof ANALYTICS_TYPES)[number]
 export const MAX_PER_LINE = 10
+export const MIN_PASSWORD = 12

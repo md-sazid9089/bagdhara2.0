@@ -1,4 +1,4 @@
-import { APIError, type CollectionAfterChangeHook, type CollectionBeforeChangeHook } from 'payload'
+import { APIError, type CollectionAfterChangeHook, type CollectionBeforeChangeHook, type CollectionBeforeDeleteHook } from 'payload'
 
 import { runSql, sql } from '@/lib/db'
 import type { OrderStatus } from '@/lib/constants'
@@ -11,6 +11,8 @@ const refuse = (message: string) => new APIError(message, 400, undefined, true)
 export const applyMovement: CollectionBeforeChangeHook = async ({ data, operation, req, context }) => {
   if (operation !== 'create') return data
   data.by = req.user?.id
+  // Hooks run before the fields are checked, so an empty form must not reach the database.
+  if (!Number.isInteger(data.change) || !data.change || !Number.isInteger(idOf(data.variant))) return data
   if (context.stockAlreadySet) return data
   const [row] = await runSql(
     req,
@@ -32,6 +34,19 @@ export const recordInitialStock: CollectionAfterChangeHook = async ({ doc, opera
     })
   }
   return doc
+}
+
+/** A variant that was never sold can go, together with its own stock records. A sold one stays for the order history. */
+export const deleteUnsoldVariant: CollectionBeforeDeleteHook = async ({ id, req }) => {
+  const orders = await req.payload.count({ collection: 'orders', where: { 'items.variant': { equals: id } }, req })
+  if (orders.totalDocs) throw refuse('This variant is part of an order, so it cannot be deleted. Switch off "Active" to stop selling it.')
+  await runSql(req, sql`DELETE FROM inventory_movements WHERE variant_id = ${Number(id)}`)
+}
+export const deleteUnsoldVariants: CollectionBeforeDeleteHook = async ({ id, req }) => {
+  const orders = await req.payload.count({ collection: 'orders', where: { 'items.product': { equals: id } }, req })
+  if (orders.totalDocs) throw refuse('This product is part of an order, so it cannot be deleted. Unpublish it to take it off the website.')
+  const { docs } = await req.payload.find({ collection: 'product-variants', where: { product: { equals: id } }, depth: 0, pagination: false, req })
+  for (const variant of docs) await req.payload.delete({ collection: 'product-variants', id: variant.id, req })
 }
 
 export const enforceOrderRules: CollectionBeforeChangeHook = async ({ data, originalDoc, operation, req }) => {
