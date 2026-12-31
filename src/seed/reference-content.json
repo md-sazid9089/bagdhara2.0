@@ -1,0 +1,359 @@
+{
+  "tracks": [
+    {
+      "title": "Ei Khola Chul",
+      "titleBn": "এই খোলা চুল",
+      "duration": "2:24",
+      "youtubeId": "Dc5eP7kaaZI"
+    },
+    {
+      "title": "Tomaro Ki Pore Mone",
+      "titleBn": "তোমারো কি পড়ে মনে",
+      "duration": "6:01",
+      "youtubeId": "3uIoCnKKVJI"
+    },
+    {
+      "title": "Bus Sohokari",
+      "titleBn": "বাস-সহকারী",
+      "duration": "4:13",
+      "youtubeId": "-r75lMK29Hg"
+    },
+    {
+      "title": "Priyonmoyee",
+      "titleBn": "প্রিয়ন্ময়ী",
+      "duration": "3:42",
+      "youtubeId": "Upr87Aq9fl8"
+    },
+    {
+      "title": "Pochish Bochhor",
+      "titleBn": "পঁচিশ বছর",
+      "duration": "5:29",
+      "youtubeId": "CjCj4jE8-ck"
+    },
+    {
+      "title": "Bondi Charidike",
+      "titleBn": "বন্দী চারিদিকে",
+      "duration": "6:11",
+      "youtubeId": "fTXEIrvXT74"
+    },
+    {
+      "title": "Ei Je Dunia",
+      "titleBn": "এই যে দুনিয়া",
+      "duration": "5:19",
+      "youtubeId": "SAqJBJkByzU"
+    },
+    {
+      "title": "Eto Bhebona",
+      "titleBn": "এতো ভেবোনা",
+      "duration": "5:46",
+      "youtubeId": "9LwgLIDcZTE"
+    },
+    {
+      "title": "Akasher Dike Takiye Tumi",
+      "titleBn": "আকাশের দিকে তাকিয়ে তুমি",
+      "duration": "3:00",
+      "youtubeId": "h5V5h_WhlUY"
+    }
+  ],
+  "concerts": [
+    {
+      "region": "bd",
+      "city": "Dhaka",
+      "cityBn": "ঢাকা",
+      "date": "2027-01-22",
+      "venue": "ICCB Expo Zone, Hall 4",
+      "mapUrl": "https://www.google.com/maps/search/?api=1&query=ICCB%20Expo%20Zone%20Dhaka"
+    },
+    {
+      "region": "bd",
+      "city": "Chattogram",
+      "cityBn": "চট্টগ্রাম",
+      "date": "2027-01-30",
+      "venue": "MA Aziz Stadium Outer Ground",
+      "mapUrl": "https://www.google.com/maps/search/?api=1&query=MA%20Aziz%20Stadium%20Chattogram"
+    },
+    {
+      "region": "bd",
+      "city": "Sylhet",
+      "cityBn": "সিলেট",
+      "date": "2027-02-06",
+      "venue": "SUST Central Auditorium Ground",
+      "mapUrl": "https://www.google.com/maps/search/?api=1&query=SUST%20Central%20Auditorium%20Sylhet"
+    },
+    {
+      "region": "bd",
+      "city": "Rajshahi",
+      "cityBn": "রাজশাহী",
+      "date": "2027-02-14",
+      "venue": "Padma Riverfront, Lalon Shah Park",
+      "mapUrl": "https://www.google.com/maps/search/?api=1&query=Lalon%20Shah%20Park%20Rajshahi"
+    },
+    {
+      "region": "bd",
+      "city": "Khulna",
+      "cityBn": "খুলনা",
+      "date": "2027-02-21",
+      "venue": "Shib Bari Circle",
+      "mapUrl": "https://www.google.com/maps/search/?api=1&query=Shib%20Bari%20Circle%20Khulna"
+    },
+    {
+      "region": "abroad",
+      "city": "Kolkata",
+      "cityBn": "কলকাতা",
+      "date": "2027-03-07",
+      "venue": "Nazrul Mancha",
+      "mapUrl": "https://www.google.com/maps/search/?api=1&query=Nazrul%20Mancha%20Kolkata"
+    },
+    {
+      "region": "abroad",
+      "city": "London",
+      "cityBn": "লন্ডন",
+      "date": "2027-03-21",
+      "venue": "O2 Forum Kentish Town",
+      "mapUrl": "https://www.google.com/maps/search/?api=1&query=O2%20Forum%20Kentish%20Town%20London"
+    }
+  ],
+  "milestones": [
+    {
+      "year": 2013,
+      "title": "How it began",
+      "titleBn": "যাত্রার শুরু",
+      "text": "After their SSC exams, a group of school friends in Chattogram made a pact to learn one instrument each. They found a name in a grammar book. On 11 December, Bagdhara began.",
+      "textBn": "এসএসসি পরীক্ষার পর লম্বা ছুটি। চট্টগ্রামের কয়েকজন স্কুলবন্ধু ঠিক করল, একেকজন একেকটা বাদ্যযন্ত্র শিখবে। ব্যাকরণ বই থেকে নামও মিলল। ১১ ডিসেম্বর শুরু হলো বাগধারার পথচলা।",
+      "big": "friends",
+      "small": "studio"
+    },
+    {
+      "year": 2016,
+      "title": "The first two songs",
+      "titleBn": "প্রথম দুই গান",
+      "text": "The first two songs, Pothoshishu and Proticchobi, were running late. People kept asking what the problem was. The reply became the band’s motto. “Kono somossa nai.” No problem.",
+      "textBn": "প্রথম দুই গান ‘পথশিশু’ আর ‘প্রতিচ্ছবি’ প্রকাশে একটু দেরি হচ্ছিল। সবাই জানতে চাইত, সমস্যা কী? জবাবটা একসময় বাগধারার মুখের কথাই হয়ে গেল। “কোনো সমস্যা নাই।”",
+      "big": "stage",
+      "small": "friends"
+    },
+    {
+      "year": 2019,
+      "title": "Together again",
+      "titleBn": "আবার একসঙ্গে",
+      "text": "After a long break, the friends came back together in 2019. Bagdhara was a band again.",
+      "textBn": "মাঝে লম্বা একটা বিরতি। ২০১৯ সালে বন্ধুরা আবার এক হলো। সেখান থেকেই শুরু হলো বাগধারার পথচলার নতুন অধ্যায়।",
+      "big": "studio",
+      "small": "stage"
+    },
+    {
+      "year": 2024,
+      "title": "Pochish Bochhor",
+      "titleBn": "পঁচিশ বছর",
+      "text": "When the album stalled, the friends took the 8:45 shuttle from Sholoshahar to the university. A cup of tea, then the 9:30 back. A photo of the coach at Pahartali station became the album cover.",
+      "textBn": "অ্যালবামের কাজ আটকে গেলে রাত ৮টা ৪৫-এর শাটলে ষোলশহর থেকে বিশ্ববিদ্যালয়ে যেত বন্ধুরা। এক কাপ চা খেয়ে সাড়ে ৯টার ট্রেনে ফেরা। পাহাড়তলী স্টেশনে তোলা সেই শাটলের ছবিই হলো ‘পঁচিশ বছর’-এর প্রচ্ছদ।",
+      "big": "cover",
+      "small": "friends"
+    }
+  ],
+  "videos": [
+    {
+      "title": "Proticchobi",
+      "titleBn": "প্রতিচ্ছবি",
+      "youtubeId": "3ByZgiaRQh8",
+      "duration": "8:25"
+    },
+    {
+      "title": "Eto Bhebona",
+      "titleBn": "এতো ভেবোনা",
+      "youtubeId": "OP3I0AtWC_w",
+      "duration": "6:44"
+    },
+    {
+      "title": "Tomaro Ki Pore Mone",
+      "titleBn": "তোমারো কি পড়ে মনে",
+      "youtubeId": "Zd3NLMHFSE0",
+      "duration": "6:09"
+    },
+    {
+      "title": "Bus Sohokari",
+      "titleBn": "বাস-সহকারী",
+      "youtubeId": "pc2yJ9G27-4",
+      "duration": "5:26"
+    }
+  ],
+  "windows": [
+    {
+      "caption": "Four members of Bagdhara laughing together",
+      "photo": "band-friends",
+      "full": null,
+      "wide": true,
+      "focus": "50% 24%"
+    },
+    {
+      "caption": "Nishshobdo playing a red electric guitar",
+      "photo": "nishshobdo",
+      "full": "live-eto-bhebona",
+      "wide": false,
+      "focus": "58% 0%"
+    },
+    {
+      "caption": "Pantha Singha at the drums",
+      "photo": "pantha",
+      "full": null,
+      "wide": false,
+      "focus": "56% 0%"
+    },
+    {
+      "caption": "Arafat Bosnia at the keyboard",
+      "photo": "arafat",
+      "full": null,
+      "wide": false,
+      "focus": "46% 40%"
+    },
+    {
+      "caption": "Four members of the band sitting against a red wall",
+      "photo": "band-studio",
+      "full": null,
+      "wide": true,
+      "focus": "50% 100%"
+    },
+    {
+      "caption": "On stage in front of phone lights",
+      "photo": "live-phone-lights",
+      "full": "live-tomaro",
+      "wide": false,
+      "focus": "40% 30%"
+    },
+    {
+      "caption": "G.M. Faruk Johny on bass",
+      "photo": "johny",
+      "full": null,
+      "wide": false,
+      "focus": "54% 0%"
+    },
+    {
+      "caption": "Kazi Zohad Yazdani singing with an acoustic guitar",
+      "photo": "zohad",
+      "full": "live-proticchobi",
+      "wide": false,
+      "focus": "46% 30%"
+    }
+  ],
+  "members": [
+    {
+      "name": "Kazi Zohad Yazdani",
+      "role": "Vocals, guitar",
+      "roleBn": "ভোকাল, গিটার",
+      "bio": "Zohad sings and plays guitar in Bagdhara.",
+      "character": "lime",
+      "photo": "zohad",
+      "focus": "46% 40%"
+    },
+    {
+      "name": "Tawwkir Tazzammul Nishshobdo",
+      "role": "Guitar, production",
+      "roleBn": "গিটার, প্রযোজনা",
+      "bio": "Nishshobdo plays guitar and handles production for Bagdhara.",
+      "character": "purple",
+      "photo": "nishshobdo",
+      "focus": "62% 0%"
+    },
+    {
+      "name": "G.M. Faruk Johny",
+      "role": "Bass",
+      "roleBn": "বেজ",
+      "bio": "Johny plays bass in Bagdhara.",
+      "character": "cyan",
+      "photo": "johny",
+      "focus": "50% 0%"
+    },
+    {
+      "name": "Pantha Singha",
+      "role": "Drums",
+      "roleBn": "ড্রামস",
+      "bio": "Pantha plays drums in Bagdhara.",
+      "character": "yellow",
+      "photo": "pantha",
+      "focus": "56% 0%"
+    },
+    {
+      "name": "Arafat Bosnia",
+      "role": "Keyboard",
+      "roleBn": "কিবোর্ড",
+      "bio": "Arafat plays keyboard in Bagdhara.",
+      "character": "pink",
+      "photo": "arafat",
+      "focus": "50% 60%"
+    }
+  ],
+  "navigation": [
+    {
+      "section": "music",
+      "label": "Music",
+      "labelBn": "গান"
+    },
+    {
+      "section": "tour",
+      "label": "Tour",
+      "labelBn": "সফর"
+    },
+    {
+      "section": "lineup",
+      "label": "Lineup",
+      "labelBn": "আমরা"
+    },
+    {
+      "section": "story",
+      "label": "Story",
+      "labelBn": "গল্প"
+    },
+    {
+      "section": "live",
+      "label": "Live",
+      "labelBn": "লাইভ"
+    },
+    {
+      "section": "merch",
+      "label": "Merch",
+      "labelBn": "দোকান"
+    },
+    {
+      "section": "booking",
+      "label": "Booking",
+      "labelBn": "বুকিং"
+    }
+  ],
+  "products": [
+    {
+      "id": "cd",
+      "category": "Music",
+      "bn": "অ্যালবাম",
+      "name": "Pochish Bochhor CD",
+      "price": 550,
+      "text": "The debut album in its Chattogram shuttle sleeve."
+    },
+    {
+      "id": "tee",
+      "category": "Apparel",
+      "bn": "টি-শার্ট",
+      "name": "No Problem T-shirt",
+      "price": 850,
+      "text": "The band’s “কোনো সমস্যা নাই” motto in yellow on black.",
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL"
+      ]
+    },
+    {
+      "id": "patch",
+      "category": "Accessories",
+      "bn": "প্যাচ",
+      "name": "Bagdhara Crest Patch",
+      "price": 250,
+      "text": "A round patch with the band’s floral crest."
+    }
+  ],
+  "shop": {
+    "priceNote": "Preview price",
+    "bagNote": "These are preview prices. Orders and payments are not open yet."
+  }
+}
