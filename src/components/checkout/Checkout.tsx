@@ -18,7 +18,7 @@ export function Checkout() {
   const attempt = useRef({ key: '', body: '' })
   const delivery = zone ? shop.delivery[zone] : null
 
-  if (leaving) return <p className="lede tw:mt-8" role="status">Opening your order.</p>
+  if (leaving) return <p className="lede tw:!mt-8" role="status">Opening your order.</p>
   if (!lines.length) {
     return <div className="none"><p>Your bag is empty.</p><Link className="btn" href="/#merch">See the merch</Link></div>
   }

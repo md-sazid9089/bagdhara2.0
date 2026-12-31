@@ -76,6 +76,8 @@ export default buildConfig({
     },
   },
   admin: {
+    // The other choice asks Gravatar, which would send it a hash of each email address.
+    avatar: 'default',
     user: 'users',
     importMap: { baseDir: dirname },
     meta: { titleSuffix: ' | Bagdhara' },

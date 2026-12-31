@@ -14,9 +14,9 @@ export function JoinForm() {
     const answer = await send({ email: data.get('email'), website: data.get('website'), consent: data.get('consent') === 'on' }, event.currentTarget)
     if (answer.ok) setDone(true)
   }
-  if (done) return <p className="lede tw:mt-8" role="status">You are on the list.</p>
+  if (done) return <p className="lede tw:!mt-8" role="status">You are on the list.</p>
   return (
-    <form noValidate className="slip tw:mt-8 tw:!max-w-xl" onSubmit={submit} onInput={(event) => clearError((event.target as HTMLInputElement).name)}>
+    <form noValidate className="slip tw:!mt-8 tw:!max-w-xl" onSubmit={submit} onInput={(event) => clearError((event.target as HTMLInputElement).name)}>
       <Field name="email" label="Email" error={errors.email} required>{(field) => <input {...field} type="email" autoComplete="email" maxLength={200} />}</Field>
       <div>
         <label className="tw:flex tw:min-h-11 tw:items-center tw:gap-3"><input type="checkbox" name="consent" className="tw:!h-6 tw:!min-h-0 tw:!w-6 tw:flex-none" />Bagdhara may email me about shows and songs.</label>

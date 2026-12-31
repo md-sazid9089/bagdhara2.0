@@ -11,7 +11,7 @@ export default async function PressKitPage() {
   return (
     <SimplePage>
       <h1>Press kit</h1>
-      {kit.intro && <p className="lede tw:mt-4 tw:!max-w-2xl">{kit.intro}</p>}
+      {kit.intro && <p className="lede tw:!mt-4 tw:!max-w-2xl">{kit.intro}</p>}
       {(kit.biography || kit.biographyBn) && (
         <section className="tw:mt-14">
           <h2>Biography</h2>
