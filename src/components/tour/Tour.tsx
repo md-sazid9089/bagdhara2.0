@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useLayoutEffect, useRef, useState } from 'react'
 
 import { Heading } from '@/components/shared/Heading'
@@ -115,7 +116,7 @@ export function Tour({ upcoming, previous, copy }: { upcoming: Concert[]; previo
       ) : (
         <div className="none">
           <p>No shows are announced right now.</p>
-          <a className="btn" href="/join">Hear about new shows</a>
+          <Link className="btn" href="/join">Hear about new shows</Link>
         </div>
       )}
       {previous.length > 0 && (

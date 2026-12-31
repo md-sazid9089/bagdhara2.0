@@ -48,7 +48,7 @@ export class Player {
   private heard = 0
   private counted = false
   private started = false
-  videoHost: HTMLElement | null = null
+  private videoHost: HTMLElement | null = null
   state: PlayerState
 
   constructor(readonly tracks: Track[], private config: PlayerConfig) {
@@ -83,6 +83,8 @@ export class Player {
   get track() { return this.tracks[this.state.index] }
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => void this.listeners.delete(listener) }
   snapshot = () => this.state
+  /** The element that holds the official video. */
+  attachVideo = (host: HTMLElement | null) => { this.videoHost = host }
 
   private update(change: Partial<PlayerState>) {
     this.state = { ...this.state, ...change }

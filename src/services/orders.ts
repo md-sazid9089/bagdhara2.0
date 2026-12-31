@@ -43,6 +43,12 @@ export async function placeOrder(payload: Payload, input: OrderInput): Promise<{
 
   try {
     const order = await transaction(payload, async (req) => {
+      // Lock the stock rows before writing anything that points at them, so parallel orders wait in line.
+      const stock = new Map<number, number>()
+      for (const id of ids) {
+        const [row] = await runSql(req, sql`SELECT stock FROM product_variants WHERE id = ${id} FOR UPDATE`)
+        stock.set(id, Number(row?.stock ?? 0))
+      }
       const variants = await payload.find({ collection: 'product-variants', where: { id: { in: ids } }, depth: 1, pagination: false, req })
       const byId = new Map(variants.docs.map((doc) => [doc.id, doc as ProductVariant & { product: Product }]))
       const items = ids.map((id) => {
@@ -52,12 +58,15 @@ export async function placeOrder(payload: Payload, input: OrderInput): Promise<{
           throw new OrderProblem('One of the products in your bag is no longer available.')
         }
         const quantity = quantities.get(id)!
-        return {
+        const left = stock.get(id)!
+        if (left < quantity) throw new OrderProblem(`${product.name}${variant.label ? `, ${variant.label}` : ''}: only ${left} left.`)
+        const line = {
           product: product.id, variant: id, productName: product.name, variantLabel: variant.label, sku: variant.sku,
-          unitPrice: product.price, quantity, lineTotal: product.price * quantity, isSample: Boolean(product.isSample),
+          unitPrice: product.price, quantity, lineTotal: product.price * quantity,
         }
+        return { line, isSample: Boolean(product.isSample) }
       })
-      const subtotal = items.reduce((sum, item) => sum + item.lineTotal, 0)
+      const subtotal = items.reduce((sum, item) => sum + item.line.lineTotal, 0)
       const total = subtotal + deliveryCharge
       if (total !== input.expectedTotal) throw new OrderProblem('A price changed while you were shopping. Check your bag and try again.')
 
@@ -66,16 +75,11 @@ export async function placeOrder(payload: Payload, input: OrderInput): Promise<{
         data: {
           orderNumber: orderNumber(), publicToken: randomUUID(), submissionKey: input.submissionKey,
           status: 'PENDING', paymentStatus: input.paymentMethod === 'COD' ? 'UNPAID' : 'PENDING', paymentMethod: input.paymentMethod,
-          customer: input.customer, items: items.map(({ isSample: _, ...item }) => item),
+          customer: input.customer, items: items.map((item) => item.line),
           subtotal, deliveryCharge, total, containsSamples: items.some((item) => item.isSample),
         },
       })
-      for (const item of items) {
-        const [stock] = await runSql(req, sql`SELECT stock FROM product_variants WHERE id = ${item.variant} FOR UPDATE`)
-        if (Number(stock?.stock ?? 0) < item.quantity) {
-          const name = item.variantLabel ? `${item.productName}, ${item.variantLabel}` : item.productName
-          throw new OrderProblem(`${name}: only ${Number(stock?.stock ?? 0)} left.`)
-        }
+      for (const { line: item } of items) {
         await payload.create({
           collection: 'inventory-movements', req,
           data: { variant: item.variant, change: -item.quantity, reason: 'ORDER', order: created.id },

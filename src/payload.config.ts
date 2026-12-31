@@ -66,6 +66,9 @@ export default buildConfig({
   ],
   upload: { limits: { fileSize: 40_000_000 } },
   jobs: {
+    // Publishes scheduled content every minute on a normal server. On Vercel, a cron job calls /api/payload-jobs/run.
+    autoRun: [{ cron: '* * * * *' }],
+    shouldAutoRun: () => !process.env.VERCEL,
     access: {
       run: ({ req }) =>
         hasArea(req.user, 'owner') ||

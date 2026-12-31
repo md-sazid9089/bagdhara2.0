@@ -83,7 +83,7 @@ export function MusicPlayer() {
 
   useEffect(() => {
     if (!player) return
-    player.videoHost = host.current
+    player.attachVideo(host.current)
     spin.current = gsap.to([vinyl.current, dockVinyl.current], { rotation: 360, duration: 9, ease: 'none', repeat: -1 }).timeScale(0)
     return () => void spin.current?.kill()
   }, [player])

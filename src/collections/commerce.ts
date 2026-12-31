@@ -4,6 +4,8 @@ import { allow, allowField, hasArea, hiddenUnless, nobody } from '@/access'
 import { ORDER_STATUSES, PAYMENT_STATUSES } from '@/lib/constants'
 import { applyMovement, enforceOrderRules, recordInitialStock, syncPayments } from '@/hooks/commerce'
 
+import { revalidateAfterChange, revalidateAfterDelete } from '@/hooks/revalidate'
+
 import { contentCollection, orderField, slugField } from './shared'
 
 const labels = (values: readonly string[]) =>
@@ -47,7 +49,7 @@ export const ProductVariants: CollectionConfig = {
   defaultSort: 'sku',
   admin: { group: 'Commerce', useAsTitle: 'sku', defaultColumns: ['sku', 'product', 'label', 'stock', 'lowStockAt', 'active'], hidden: hiddenUnless('commerce') },
   access: { read: allow('commerce'), create: allow('commerce'), update: allow('commerce'), delete: allow('commerce') },
-  hooks: { afterChange: [recordInitialStock] },
+  hooks: { afterChange: [recordInitialStock, revalidateAfterChange], afterDelete: [revalidateAfterDelete] },
   fields: [
     { name: 'product', type: 'relationship', relationTo: 'products', required: true, index: true },
     { type: 'row', fields: [{ name: 'sku', label: 'SKU', type: 'text', required: true, unique: true }, { name: 'label', label: 'Size or option', type: 'text', admin: { description: 'Leave empty when the product has only one version.' } }] },
@@ -66,7 +68,7 @@ export const InventoryMovements: CollectionConfig = {
   defaultSort: '-createdAt',
   admin: { group: 'Commerce', defaultColumns: ['createdAt', 'variant', 'change', 'reason', 'order'], hidden: hiddenUnless('commerce') },
   access: { read: allow('commerce'), create: allow('commerce'), update: nobody, delete: nobody },
-  hooks: { beforeChange: [applyMovement] },
+  hooks: { beforeChange: [applyMovement], afterChange: [revalidateAfterChange] },
   fields: [
     { name: 'variant', type: 'relationship', relationTo: 'product-variants', required: true, index: true },
     { name: 'change', type: 'number', required: true, validate: (value: unknown) => (Number.isInteger(value) && value !== 0) || 'Use a whole number, such as 20 or -1.' },

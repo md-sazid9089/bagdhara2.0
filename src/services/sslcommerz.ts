@@ -21,7 +21,7 @@ export async function startPayment(payload: Payload, order: Order): Promise<stri
       total_amount: order.total.toFixed(2), currency: 'BDT', tran_id: payment.transactionId,
       success_url: callback, fail_url: callback, cancel_url: callback,
       ipn_url: `${env.NEXT_PUBLIC_SITE_URL}/api/site/payments/ipn`,
-      cus_name: order.customer.name, cus_email: order.customer.email || 'not-provided@example.com', cus_phone: order.customer.phone,
+      cus_name: order.customer.name, cus_email: order.customer.email ?? '', cus_phone: order.customer.phone,
       cus_add1: order.customer.address, cus_city: order.customer.city, cus_country: 'Bangladesh',
       shipping_method: 'Courier', ship_name: order.customer.name, ship_add1: order.customer.address, ship_city: order.customer.city, ship_postcode: '0000', ship_country: 'Bangladesh',
       num_of_item: String(order.items.length), product_name: order.items.map((item) => item.productName).join(', ').slice(0, 250),

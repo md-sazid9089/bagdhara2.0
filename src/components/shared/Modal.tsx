@@ -83,8 +83,8 @@ export function Modal({ ref, kind, children, onOpened, onClosed, ...props }: Pro
       ref={dialog}
       onClick={(event) => {
         props.onClick?.(event)
-        if (event.defaultPrevented) return
-        if (event.target === event.currentTarget || (event.target as Element).closest('[data-close]')) hide()
+        // next/link prevents the default action, so only a click on the backdrop looks at that.
+        if ((event.target as Element).closest('[data-close]') || (event.target === event.currentTarget && !event.defaultPrevented)) hide()
       }}
       onCancel={(event) => {
         event.preventDefault()

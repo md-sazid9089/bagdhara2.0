@@ -42,7 +42,7 @@ export const orderSchema = z.object({
   }),
   /** The total the customer saw. A mismatch stops the order instead of charging a different price. */
   expectedTotal: z.number().int().nonnegative(),
-})
+}).refine((order) => order.paymentMethod === 'COD' || order.customer.email, { path: ['customer.email'], message: 'Online payment needs an email address.' })
 export type OrderInput = z.infer<typeof orderSchema>
 
 export const trackSchema = z.object({

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { z } from 'zod'
 
@@ -32,7 +33,7 @@ export default async function OrderPage({ params }: { params: Promise<{ token: s
             <dt>Payment</dt><dd>{order.paymentMethod === 'COD' && order.paymentStatus === 'UNPAID' ? 'Cash on delivery' : PAYMENT[order.paymentStatus]}</dd>
             <dt>Delivery to</dt><dd>{order.customer.city}</dd>
           </dl>
-          <a className="btn tw:mt-8" href="/#merch">Back to the merch</a>
+          <Link className="btn tw:mt-8" href="/#merch">Back to the merch</Link>
         </div>
         <div>
           <ul className="goods tw:!mt-0">

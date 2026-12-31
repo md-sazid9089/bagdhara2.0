@@ -45,7 +45,7 @@ export function BagDrawer({ ref }: { ref: Ref<ModalHandle> }) {
     <Modal ref={ref} kind="drawer" className={`drawer${lines.length ? '' : ' empty'}`} aria-labelledby="b-h" onOpened={onOpened}>
       <div className="hd"><h2 id="b-h" tabIndex={-1} ref={root}>Your bag</h2><button type="button" className="x" data-close aria-label="Close bag">×</button></div>
       <ul>{lines.map((line) => <Line key={line.variant.id} line={line} onRemoved={() => root.current?.focus()} />)}</ul>
-      <div className="bg-empty"><p>Your bag is empty.</p><a className="pd-add" href="/#merch" data-close>See the merch</a></div>
+      <div className="bg-empty"><p>Your bag is empty.</p><Link className="pd-add" href="/#merch" data-close>See the merch</Link></div>
       <div className="bg-foot">
         <p className="bg-sum"><span>Subtotal</span><b aria-live="polite">{taka(subtotal)}</b></p>
         <p className="bg-note">{shop.open ? 'Delivery is added at checkout.' : shop.bagNote}</p>

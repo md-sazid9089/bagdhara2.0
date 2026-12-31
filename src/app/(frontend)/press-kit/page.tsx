@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
 
 import { SimplePage } from '@/components/layout/SimplePage'
 import { getPressKit } from '@/services/press-kit'
@@ -70,7 +71,7 @@ export default async function PressKitPage() {
       <section className="tw:mt-14">
         <h2>Booking</h2>
         <p className="tw:my-4 tw:text-lg">Send the date and the place, and the band will reply.</p>
-        <a className="btn" href="/#booking">Send a booking request</a>
+        <Link className="btn" href="/#booking">Send a booking request</Link>
       </section>
     </SimplePage>
   )

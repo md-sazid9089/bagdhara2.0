@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useRef, useState, type FormEvent } from 'react'
 
@@ -19,10 +20,10 @@ export function Checkout() {
 
   if (leaving) return <p className="lede tw:mt-8" role="status">Opening your order.</p>
   if (!lines.length) {
-    return <div className="none"><p>Your bag is empty.</p><a className="btn" href="/#merch">See the merch</a></div>
+    return <div className="none"><p>Your bag is empty.</p><Link className="btn" href="/#merch">See the merch</Link></div>
   }
   if (!shop.open) {
-    return <div className="none"><p>{shop.bagNote || 'The shop is not taking orders yet.'}</p><a className="btn" href="/#merch">Back to the merch</a></div>
+    return <div className="none"><p>{shop.bagNote || 'The shop is not taking orders yet.'}</p><Link className="btn" href="/#merch">Back to the merch</Link></div>
   }
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {

@@ -1,4 +1,5 @@
 import { problem, readJson } from '@/lib/http'
+import { expireSiteContent } from '@/hooks/revalidate'
 import { recordEvent } from '@/services/analytics'
 import { notifyBand } from '@/services/notify'
 import { OrderProblem, placeOrder } from '@/services/orders'
@@ -17,6 +18,7 @@ export async function POST(request: Request) {
     const orderUrl = `/order/${order.publicToken}`
 
     if (!repeated) {
+      expireSiteContent() // stock changed
       await recordEvent(payload, { type: 'order_placed', path: '/checkout' })
       const notificationStatus = await notifyBand(payload, `New order ${order.orderNumber}`, [
         ['Order', order.orderNumber], ['Total', `BDT ${order.total}`], ['Payment', order.paymentMethod],

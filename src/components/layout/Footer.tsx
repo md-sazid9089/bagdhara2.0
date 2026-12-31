@@ -1,3 +1,5 @@
+import Link from 'next/link'
+
 import { FooterBloom } from '@/components/artwork/FooterBloom'
 import type { SiteContent } from '@/types/content'
 
@@ -18,7 +20,7 @@ export function Footer({ content, line }: { content: SiteContent; line: string }
             {content.settings.social.map((link) => (
               <a key={link.url} href={link.url} target="_blank" rel="noopener">{link.label}</a>
             ))}
-            <a href="/press-kit">Press kit</a>
+            <Link href="/press-kit">Press kit</Link>
             <MotionToggle />
           </nav>
           <i className="end-mark" aria-hidden="true" />
