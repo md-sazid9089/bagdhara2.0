@@ -66,6 +66,8 @@ export function TwoStep({ state, enabled, recent, codesLeft, required, email, ne
   const goOn = () => location.assign(state === 'ok' ? '/admin/two-step' : next)
   const leave = async () => {
     await call('leave').catch(() => null)
+    // A full load, so that nothing of the old session stays in memory.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     location.assign('/admin/login')
   }
   const attempt = (work: () => Promise<void>) => () => {

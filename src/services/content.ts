@@ -137,5 +137,5 @@ async function loadSite(): Promise<SiteContent> {
 }
 
 /** Cached until someone publishes a change. The time limit only covers changes made outside the app. */
-const cachedSite = unstable_cache(loadSite as (version: string) => Promise<SiteContent>, ['site-content', String(env.DEMO_CONTENT)], { revalidate: 300 })
+const cachedSite = unstable_cache(loadSite as (version: string) => Promise<SiteContent>, ['site-content', String(env.DEMO_CONTENT), String(onlinePaymentsEnabled)], { revalidate: 300 })
 export const getSite = cache(async () => cachedSite(await contentVersion(await cms())))

@@ -38,10 +38,16 @@ export function publicPolicy(options: Options) {
   })
 }
 
+/**
+ * Payload's small script that picks the light or dark dashboard before the first paint. It has no nonce.
+ * The text belongs to the installed version of Payload. tests/e2e/security.spec.ts fails when an update changes it.
+ */
+const THEME_SCRIPT = "'sha256-eW4XVtkvWTCtmjlnNAPE5rZMcNdfXCcVtmT7b4zs/SM='"
+
 export function adminPolicy(options: Options) {
   return write({
     ...everywhere(options),
-    'script-src': scripts(options),
+    'script-src': [...scripts(options), THEME_SCRIPT],
     'script-src-attr': ["'none'"],
     // Payload's text editor, menus and date picker add style elements without a nonce.
     'style-src': ["'self'", "'unsafe-inline'"],

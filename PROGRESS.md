@@ -11,10 +11,14 @@
 - [x] Unit, database and browser tests, production build
 - [x] Independent audit, see QA_REPORT.md
 - [x] Firefox and WebKit checked, scheduled publishing seen working
+- [x] Two-step sign-in for staff
+- [x] Stock held for a limited time, payment retry, customer emails
+- [x] Scheduling problems shown, cache for several servers, unique file names, tools for R2
+- [x] Content Security Policy with nonces
+- [x] Faster first screen on phones, see PHASE_3_REPORT.md for what is still above the target
 - [ ] Recordings uploaded for the songs
 - [ ] Public booking phone, WhatsApp and email
 - [ ] SSLCommerz tested in its sandbox
 - [ ] Resend and R2 tested with real accounts
-- [ ] Two-step sign-in for staff
 - [ ] Real phones and a screen reader
 - [ ] Staging deployment

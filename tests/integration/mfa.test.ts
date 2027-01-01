@@ -20,6 +20,7 @@ async function call(path: string, { method = 'POST', token, body, cookie = true 
   const headers = new Headers({ Origin: 'http://localhost:3000', 'Content-Type': 'application/json' })
   if (token) headers.set(cookie ? 'Cookie' : 'Authorization', cookie ? `payload-token=${token}` : `Bearer ${token}`)
   const response = await handleEndpoints({ config, request: new Request(`http://localhost:3000/api${path}`, { method, headers, body: method === 'GET' ? undefined : JSON.stringify(body ?? {}) }) })
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- answers of many endpoints, checked by the expectations
   return { status: response.status, body: (await response.json()) as Record<string, any> }
 }
 const signIn = async (role: Role, password = PASSWORD) => (await call('/users/login', { body: { email: users[role].email, password } })).body.token as string
