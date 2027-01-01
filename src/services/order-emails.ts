@@ -10,11 +10,14 @@ const MAX_ATTEMPTS = 5
 /** Minutes until the next attempt, after the first, second, third and fourth failure. */
 const BACKOFF = [1, 5, 30, 120]
 
-/** One email of each kind for each order. The unique key makes a repeated event harmless. */
+/**
+ * One email of each kind for each order. The unique key makes a repeated event harmless. The column keeps milliseconds
+ * and would round half of them up, so the time is cut off. Otherwise an email could miss the delivery right after it.
+ */
 export const queueEmail = (req: Pick<PayloadRequest, 'payload' | 'transactionID'>, orderId: number, kind: OrderEmail) =>
   runSql(req, sql`
     INSERT INTO order_emails (key, order_id, kind, status, attempts, next_attempt_at, created_at, updated_at)
-    VALUES (${`${orderId}:${kind}`}, ${orderId}, ${kind}, 'QUEUED', 0, now(), now(), now()) ON CONFLICT (key) DO NOTHING`)
+    VALUES (${`${orderId}:${kind}`}, ${orderId}, ${kind}, 'QUEUED', 0, date_trunc('milliseconds', now()), now(), now()) ON CONFLICT (key) DO NOTHING`)
 
 /** Sends what is due. Several servers can run this at once: each email is claimed by one of them. */
 export async function deliverOrderEmails(payload: Payload, limit = 20): Promise<{ sent: number; failed: number }> {

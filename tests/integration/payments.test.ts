@@ -274,7 +274,7 @@ describe('customer emails', () => {
     expect((await mails(order.id))[0]).toMatchObject({ status: 'QUEUED', attempts: 1, problem: 'Mailbox on fire' })
     await deliverOrderEmails(payload) // not yet due
     expect(send).toHaveBeenCalledTimes(1)
-    const now = () => runSql({ payload } as never, sql`UPDATE order_emails SET next_attempt_at = now() WHERE order_id = ${order.id}`)
+    const now = () => runSql({ payload } as never, sql`UPDATE order_emails SET next_attempt_at = now() - interval '1 second' WHERE order_id = ${order.id}`)
     for (let i = 0; i < 4; i++) { await now(); await deliverOrderEmails(payload) }
     expect((await mails(order.id))[0]).toMatchObject({ status: 'FAILED', attempts: 5 })
     await now()

@@ -7,6 +7,7 @@ import sharp from 'sharp'
 import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 
 import { runSql, sql } from '@/lib/db'
+import { IMAGE_SIZES } from '@/lib/media-names'
 import { copyToBucket, createMissingSizes } from '@/services/media-maintenance'
 
 import { startBucket } from '../support/bucket.mjs'
@@ -95,7 +96,7 @@ it('makes missing sizes in the bucket too', async () => {
   await runSql({ payload } as never, sql`UPDATE media SET width = 2400, height = 1200 WHERE id = ${id}`)
   await copyToBucket(payload)
   const { done } = await createMissingSizes(payload)
-  expect(done.filter((line) => line.includes('wide.jpg'))).toHaveLength(2)
+  expect(done.filter((line) => line.includes('wide.jpg'))).toHaveLength(IMAGE_SIZES.length)
   const doc = await payload.findByID({ collection: 'media', id })
   expect(bucket.objects.has(doc.sizes!.large!.filename!)).toBe(true)
   expect((await get(doc.sizes!.large!.url!)).status).toBe(200)
