@@ -55,6 +55,10 @@ export async function createMissingSizes(payload: Payload, { dryRun = false } = 
     if (!doc.mimeType?.startsWith('image/') || !doc.filename) continue
     report.checked++
     try {
+      if ((await store.size(keyOf(doc, doc.filename))) === null) {
+        report.problems.push(`${doc.id} ${doc.filename}: the original file is missing`)
+        continue
+      }
       const missing: (typeof IMAGE_SIZES)[number][] = []
       for (const size of IMAGE_SIZES) {
         const name = doc.sizes?.[size.name]?.filename
@@ -62,10 +66,6 @@ export async function createMissingSizes(payload: Payload, { dryRun = false } = 
         if (!name || (await store.size(keyOf(doc, name))) === null) missing.push(size)
       }
       if (!missing.length && doc.width) continue
-      if ((await store.size(keyOf(doc, doc.filename))) === null) {
-        report.problems.push(`${doc.id} ${doc.filename}: the original file is missing`)
-        continue
-      }
       const original = await store.read(keyOf(doc, doc.filename))
       const { width = 0, height = 0, pages = 1, orientation = 1 } = await sharp(original).metadata()
       const [realWidth, realHeight] = orientation >= 5 ? [height, width] : [width, height]
