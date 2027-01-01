@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 
 import { Heading } from '@/components/shared/Heading'
 import type { ModalHandle } from '@/components/shared/Modal'
@@ -13,6 +13,8 @@ import type { Bilingual, Product } from '@/types/content'
 import { useBag } from './BagProvider'
 import { ProductArt } from './ProductArt'
 import { QuickView } from './QuickView'
+
+const noSubscription = () => () => {}
 
 /** The product flies into the bag in the navigation. */
 function flyToBag(card: HTMLElement) {
@@ -86,7 +88,9 @@ function Card({ product, number, onView }: { product: Product; number: number; o
 }
 
 export function Merch({ products, heading }: { products: Product[]; heading: Bilingual }) {
-  const { count, openBag } = useBag()
+  const { count: inBag, openBag } = useBag()
+  // This section starts after the page head, when the saved bag is already known. The server page always shows an empty bag.
+  const count = useSyncExternalStore(noSubscription, () => inBag, () => 0)
   const quickView = useRef<ModalHandle>(null)
   const [viewed, setViewed] = useState<{ product: Product; card: HTMLElement; key: number } | null>(null)
   const view = (product: Product, card: HTMLElement) => {

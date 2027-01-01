@@ -2,7 +2,7 @@ import next from 'eslint-config-next/core-web-vitals'
 import typescript from 'eslint-config-next/typescript'
 
 const config = [
-  { ignores: ['.next/**', 'reference/**', 'media/**', 'src/migrations/**', 'src/types/payload.ts', 'src/app/(payload)/**', 'next-env.d.ts'] },
+  { ignores: ['.next/**', '.netlify/**', 'reference/**', 'media/**', 'src/migrations/**', 'src/types/payload.ts', 'src/app/(payload)/**', 'next-env.d.ts'] },
   ...next,
   ...typescript,
   {
