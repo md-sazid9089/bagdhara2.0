@@ -20,11 +20,21 @@ const schema = z.object({
   /** Shows records marked as samples and lets sample products be ordered. Never enable in production. */
   DEMO_CONTENT: flag,
   CRON_SECRET: optional,
+  /** Encrypts the authenticator secrets of staff. Falls back to a key derived from PAYLOAD_SECRET. */
+  MFA_ENCRYPTION_KEY: optional.refine((value) => !value || value.length >= 32, 'MFA_ENCRYPTION_KEY needs at least 32 characters'),
+  /** How long an online order holds its stock while the customer pays. */
+  PAYMENT_RESERVATION_MINUTES: z
+    .string()
+    .optional()
+    .transform((value) => Number(value || 15))
+    .refine((value) => Number.isInteger(value) && value >= 5 && value <= 1440, 'PAYMENT_RESERVATION_MINUTES must be a whole number from 5 to 1440'),
   /** Number of trusted reverse proxies in front of the app (Vercel: 1). Zero ignores X-Forwarded-For. */
   TRUSTED_PROXY_COUNT: z.coerce.number().int().min(0).default(0),
   RESEND_API_KEY: optional,
   EMAIL_FROM_ADDRESS: optional,
   EMAIL_FROM_NAME: optional,
+  /** Writes emails to this folder instead of sending them. For local development and tests only. */
+  EMAIL_CAPTURE_DIR: optional,
   R2_ENDPOINT: optional,
   R2_BUCKET: optional,
   R2_ACCESS_KEY_ID: optional,
@@ -36,6 +46,8 @@ const schema = z.object({
     .transform((value) => value !== 'false'),
   SSLCOMMERZ_STORE_ID: optional,
   SSLCOMMERZ_STORE_PASSWORD: optional,
+  /** Points payments at a stand-in on this machine. Refused for any other address. */
+  SSLCOMMERZ_LOCAL_URL: optional.refine((value) => !value || /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(value), 'SSLCOMMERZ_LOCAL_URL must be an address on this machine'),
 })
 
 const parsed = schema.safeParse(process.env)
@@ -50,11 +62,14 @@ export const isLocalSite = /^http:\/\/(localhost|127\.0\.0\.1)(:|$)/.test(env.NE
 if (env.NODE_ENV === 'production' && env.DEMO_CONTENT && !isLocalSite) {
   throw new Error('DEMO_CONTENT shows sample concerts and lets sample products be ordered. Set it to false for a public website.')
 }
+if (!isLocalSite && (env.EMAIL_CAPTURE_DIR || env.SSLCOMMERZ_LOCAL_URL)) {
+  throw new Error('EMAIL_CAPTURE_DIR and SSLCOMMERZ_LOCAL_URL are for local development. Remove them for a public website.')
+}
 
 export const r2Configured = Boolean(
   env.R2_ENDPOINT && env.R2_BUCKET && env.R2_ACCESS_KEY_ID && env.R2_SECRET_ACCESS_KEY,
 )
-export const emailConfigured = Boolean(env.RESEND_API_KEY && env.EMAIL_FROM_ADDRESS)
+export const emailConfigured = Boolean(env.EMAIL_CAPTURE_DIR || (env.RESEND_API_KEY && env.EMAIL_FROM_ADDRESS))
 export const onlinePaymentsEnabled = Boolean(
   env.SSLCOMMERZ_ENABLED && env.SSLCOMMERZ_STORE_ID && env.SSLCOMMERZ_STORE_PASSWORD,
 )

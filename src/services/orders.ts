@@ -6,13 +6,11 @@ import { env, onlinePaymentsEnabled } from '@/lib/env'
 import { runSql, sql, transaction } from '@/lib/db'
 import type { Order, Product, ProductVariant } from '@/types/payload'
 
+import { OrderProblem } from './order-problem'
+import { holdUntil, newTransactionId, releaseExpiredReservations } from './payments'
 import type { OrderInput } from './schemas'
 
-export class OrderProblem extends Error {
-  constructor(message: string, readonly status = 409) {
-    super(message)
-  }
-}
+export { OrderProblem }
 
 const orderNumber = () => {
   const day = new Date().toISOString().slice(2, 10).replaceAll('-', '')
@@ -35,6 +33,9 @@ export async function placeOrder(payload: Payload, input: OrderInput): Promise<{
   if (input.paymentMethod === 'SSLCOMMERZ' && !onlinePaymentsEnabled) throw new OrderProblem('Online payment is not available.')
   const deliveryCharge = input.customer.zone === 'inside' ? shop.deliveryInside : shop.deliveryOutside
   if (typeof deliveryCharge !== 'number') throw new OrderProblem('Delivery is not set up for this area yet.')
+
+  // Stock whose payment time is over is free again, even when the scheduled clean-up has not run yet.
+  await releaseExpiredReservations(payload)
 
   const quantities = new Map<number, number>()
   for (const { variantId, quantity } of input.items) quantities.set(variantId, (quantities.get(variantId) ?? 0) + quantity)
@@ -75,6 +76,7 @@ export async function placeOrder(payload: Payload, input: OrderInput): Promise<{
         data: {
           orderNumber: orderNumber(), publicToken: randomUUID(), submissionKey: input.submissionKey,
           status: 'PENDING', paymentStatus: input.paymentMethod === 'COD' ? 'UNPAID' : 'PENDING', paymentMethod: input.paymentMethod,
+          ...(input.paymentMethod === 'COD' ? { reservationStatus: 'TAKEN' } : { reservationStatus: 'HELD', reservationExpiresAt: holdUntil() }), reconciliation: 'NONE',
           customer: input.customer, items: items.map((item) => item.line),
           subtotal, deliveryCharge, total, containsSamples: items.some((item) => item.isSample),
         },
@@ -87,7 +89,7 @@ export async function placeOrder(payload: Payload, input: OrderInput): Promise<{
       }
       await payload.create({
         collection: 'payments', req,
-        data: { order: created.id, method: input.paymentMethod, status: created.paymentStatus, amount: total, currency: 'BDT', transactionId: `${created.orderNumber}-${randomBytes(4).toString('hex')}` },
+        data: { order: created.id, method: input.paymentMethod, status: created.paymentStatus, amount: total, currency: 'BDT', attempt: 1, transactionId: newTransactionId(created.orderNumber) },
       })
       return created
     })

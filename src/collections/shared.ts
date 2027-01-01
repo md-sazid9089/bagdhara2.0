@@ -1,7 +1,8 @@
-import type { CollectionBeforeChangeHook, CollectionBeforeDeleteHook, CollectionConfig, Field, TextFieldSingleValidation } from 'payload'
+import type { CollectionAfterChangeHook, CollectionBeforeChangeHook, CollectionBeforeDeleteHook, CollectionConfig, Field, TextFieldSingleValidation } from 'payload'
 
 import { allow, publishedOr, samplesHidden, hiddenUnless, type Area } from '@/access'
 import { revalidateAfterChange, revalidateAfterDelete } from '@/hooks/revalidate'
+import { clearFailedSchedules } from '@/services/scheduling'
 
 export const slugify = (value: string) =>
   value
@@ -92,6 +93,13 @@ export const streamingLinks: Field = {
   ],
 }
 
+const schedulePanel: Field = { name: 'schedule', type: 'ui', admin: { components: { Field: '/components/admin/SchedulePanel#SchedulePanel' }, disableListColumn: true } }
+
+const closeFailedSchedules: CollectionAfterChangeHook = async ({ doc, collection, req }) => {
+  if (doc._status === 'published') await clearFailedSchedules(req, collection.slug, doc.id)
+  return doc
+}
+
 type ContentOptions = Omit<CollectionConfig, 'access' | 'versions' | 'hooks'> & {
   beforeChange?: CollectionBeforeChangeHook[]
   beforeDelete?: CollectionBeforeDeleteHook[]
@@ -104,7 +112,7 @@ type ContentOptions = Omit<CollectionConfig, 'access' | 'versions' | 'hooks'> & 
 export function contentCollection({ area = 'content', group, sample, beforeChange = [], beforeDelete = [], ...config }: ContentOptions): CollectionConfig {
   return {
     ...config,
-    fields: sample ? [...config.fields, sampleField] : config.fields,
+    fields: [schedulePanel, ...config.fields, ...(sample ? [sampleField] : [])],
     admin: { group, hidden: hiddenUnless(area), ...config.admin },
     access: {
       read: publishedOr(area, sample ? samplesHidden : undefined),
@@ -114,6 +122,6 @@ export function contentCollection({ area = 'content', group, sample, beforeChang
       delete: allow(area),
     },
     versions: { drafts: { schedulePublish: true }, maxPerDoc: 25 },
-    hooks: { beforeChange, beforeDelete, afterChange: [revalidateAfterChange], afterDelete: [revalidateAfterDelete] },
+    hooks: { beforeChange, beforeDelete, afterChange: [revalidateAfterChange, closeFailedSchedules], afterDelete: [revalidateAfterDelete] },
   }
 }

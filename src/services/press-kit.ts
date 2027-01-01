@@ -2,7 +2,7 @@ import 'server-only'
 
 import { unstable_cache } from 'next/cache'
 
-import { contentVersion, SITE_TAG } from '@/hooks/revalidate'
+import { contentVersion } from '@/hooks/revalidate'
 
 import { fileUrl, originalUrl, toTrack, toVideo } from './content'
 import { cms } from './payload'
@@ -24,5 +24,5 @@ async function loadPressKit() {
     coverage: assets.docs.filter((doc) => doc.kind === 'COVERAGE').map((doc) => ({ id: doc.id, title: doc.title, url: doc.url ?? '', publication: doc.publication ?? '' })),
   }
 }
-const cachedPressKit = unstable_cache(loadPressKit as (version: number) => ReturnType<typeof loadPressKit>, ['press-kit'], { tags: [SITE_TAG], revalidate: 300 })
-export const getPressKit = () => cachedPressKit(contentVersion())
+const cachedPressKit = unstable_cache(loadPressKit as (version: string) => ReturnType<typeof loadPressKit>, ['press-kit'], { revalidate: 300 })
+export const getPressKit = async () => cachedPressKit(await contentVersion(await cms()))

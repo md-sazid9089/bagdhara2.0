@@ -1,9 +1,14 @@
 import { APIError, type CollectionConfig } from 'payload'
 
 import { allow, allowField, hasArea, hiddenUnless, isStaff, nobody, ROLES } from '@/access'
+import { mfaEndpoints } from '@/endpoints/mfa'
+import { auditAccount, auditDeletion, forgetAccount, guardAccountChange, guardAccountDeletion } from '@/hooks/accounts'
 import { keepWhileUsed } from '@/hooks/references'
+import { answerMissingFile, giveUniqueName, keepOriginalName } from '@/hooks/media'
 import { revalidateAfterChange, revalidateAfterDelete } from '@/hooks/revalidate'
 import { MIN_PASSWORD } from '@/lib/constants'
+import { r2Configured } from '@/lib/env'
+import { IMAGE_SIZES, MEDIA_DIR } from '@/lib/media-names'
 
 import { bilingual, contentCollection, focusField, httpsUrl, orderField } from './shared'
 
@@ -32,6 +37,7 @@ export const Users: CollectionConfig = {
       method: 'post',
       handler: () => Response.json({ errors: [{ message: 'Registration is closed.' }] }, { status: 403 }),
     },
+    ...mfaEndpoints,
   ],
   hooks: {
     beforeValidate: [
@@ -51,8 +57,12 @@ export const Users: CollectionConfig = {
         if (totalDocs < 2) throw new APIError('The last owner cannot give up the owner role.', 400, undefined, true)
         return data
       },
+      guardAccountChange,
     ],
+    afterChange: [auditAccount],
+    afterDelete: [auditDeletion],
     beforeDelete: [
+      guardAccountDeletion,
       async ({ id, req }) => {
         const others = await req.payload.count({
           collection: 'users',
@@ -61,6 +71,7 @@ export const Users: CollectionConfig = {
         })
         if (!others.totalDocs) throw new APIError('The last owner cannot be deleted.', 400, undefined, true)
       },
+      forgetAccount,
     ],
   },
   fields: [
@@ -74,6 +85,7 @@ export const Users: CollectionConfig = {
       options: ROLES.map((value) => ({ value, label: value.replace('_', ' ').toLowerCase().replace(/^./, (c) => c.toUpperCase()) })),
       access: { create: allowField('owner'), update: allowField('owner') },
     },
+    { name: 'twoStep', type: 'ui', admin: { components: { Field: '/components/admin/UserTwoStep#UserTwoStep' } } },
   ],
 }
 
@@ -89,18 +101,23 @@ export const Media: CollectionConfig = {
     delete: allow('content'),
   },
   upload: {
-    staticDir: 'media',
+    // With R2 the local folder plays no part, so files that were left in it cannot change the name of an upload.
+    staticDir: r2Configured ? '.media-in-r2' : MEDIA_DIR,
+    handlers: [answerMissingFile],
+    // A stored file never changes under its address, because every upload gets a new name.
+    modifyResponseHeaders: ({ headers }) => {
+      headers.set('Cache-Control', 'private, max-age=604800, immutable')
+      return headers
+    },
     // SVG is left out on purpose: it can carry scripts.
     mimeTypes: ['image/webp', 'image/jpeg', 'image/png', 'image/avif', 'audio/mpeg', 'audio/mp4', 'audio/ogg', 'application/pdf'],
-    imageSizes: [
-      { name: 'thumb', width: 320, height: undefined, withoutEnlargement: true },
-      // The website shows this one instead of a camera original. It is made only for photos wider than this.
-      { name: 'large', width: 2000, height: undefined },
-    ],
+    imageSizes: [...IMAGE_SIZES],
     adminThumbnail: 'thumb',
     focalPoint: false,
   },
   hooks: {
+    beforeOperation: [giveUniqueName],
+    beforeChange: [keepOriginalName],
     beforeDelete: [
       keepWhileUsed([
         { collection: 'hero-slides', fields: ['photo', 'fullPhoto'], label: 'hero window', title: 'caption' },
@@ -120,6 +137,7 @@ export const Media: CollectionConfig = {
   fields: [
     { name: 'alt', label: 'Description', type: 'text', required: true, admin: { description: 'What the picture shows, for people who cannot see it.' } },
     { name: 'credit', type: 'text' },
+    { name: 'originalFilename', label: 'Name of the uploaded file', type: 'text', access: { create: nobody, update: nobody }, admin: { readOnly: true, position: 'sidebar', description: 'The stored file has a longer name that is used only once.' } },
     { name: 'isPrivate', label: 'Staff only', type: 'checkbox', defaultValue: false, index: true, admin: { position: 'sidebar' } },
   ],
 }
@@ -170,6 +188,14 @@ export const PressAssets = contentCollection({
     orderField,
   ],
 })
+
+/** One row for each change to public content. Every server compares the newest one before it answers from its cache. */
+export const ContentChanges: CollectionConfig = {
+  slug: 'content-changes',
+  admin: { hidden: true },
+  access: { read: nobody, create: nobody, update: nobody, delete: nobody },
+  fields: [],
+}
 
 export const RateLimits: CollectionConfig = {
   slug: 'rate-limits',

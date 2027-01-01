@@ -2,10 +2,9 @@ import type { Payload } from 'payload'
 
 import { emailConfigured } from '@/lib/env'
 
-export type NotificationStatus = 'NOT_CONFIGURED' | 'SENT' | 'FAILED'
+import { escapeHtml } from './order-email-template'
 
-const escapeHtml = (value: string) =>
-  value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`)
+export type NotificationStatus = 'NOT_CONFIGURED' | 'SENT' | 'FAILED'
 
 /** Sends plain rows of information to the band. Never throws: the record is already stored. */
 export async function notifyBand(payload: Payload, subject: string, rows: [string, unknown][]): Promise<NotificationStatus> {

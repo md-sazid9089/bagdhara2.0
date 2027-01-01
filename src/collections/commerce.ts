@@ -1,8 +1,8 @@
 import type { CollectionConfig } from 'payload'
 
 import { allow, allowField, hasArea, hiddenUnless, nobody } from '@/access'
-import { ORDER_STATUSES, PAYMENT_STATUSES } from '@/lib/constants'
-import { applyMovement, deleteUnsoldVariant, deleteUnsoldVariants, enforceOrderRules, recordInitialStock, syncPayments } from '@/hooks/commerce'
+import { ORDER_EMAILS, ORDER_STATUSES, PAYMENT_STATUSES, RECONCILIATION_STATUSES, RESERVATION_STATUSES } from '@/lib/constants'
+import { applyMovement, deleteUnsoldVariant, deleteUnsoldVariants, enforceOrderRules, queueOrderEmails, recordInitialStock, syncPayments } from '@/hooks/commerce'
 
 import { revalidateAfterChange, revalidateAfterDelete } from '@/hooks/revalidate'
 
@@ -73,7 +73,7 @@ export const InventoryMovements: CollectionConfig = {
   fields: [
     { name: 'variant', type: 'relationship', relationTo: 'product-variants', required: true, index: true },
     { name: 'change', type: 'number', required: true, validate: (value: unknown) => (Number.isInteger(value) && value !== 0) || 'Use a whole number, such as 20 or -1.' },
-    { name: 'reason', type: 'select', required: true, defaultValue: 'RESTOCK', options: labels(['INITIAL', 'RESTOCK', 'ORDER', 'ORDER_RELEASED', 'CORRECTION', 'DAMAGED']) },
+    { name: 'reason', type: 'select', required: true, defaultValue: 'RESTOCK', options: labels(['INITIAL', 'RESTOCK', 'ORDER', 'ORDER_RELEASED', 'RESERVATION_EXPIRED', 'RESERVED_AGAIN', 'CORRECTION', 'DAMAGED']) },
     { name: 'order', type: 'relationship', relationTo: 'orders', index: true, admin: { readOnly: true } },
     { name: 'note', type: 'text' },
     { name: 'stockAfter', type: 'number', admin: { readOnly: true } },
@@ -87,7 +87,7 @@ export const Orders: CollectionConfig = {
   admin: { group: 'Commerce', useAsTitle: 'orderNumber', defaultColumns: ['orderNumber', 'createdAt', 'status', 'paymentStatus', 'total'], hidden: hiddenUnless('commerce') },
   // Orders are created only by the checkout service, which checks prices and stock.
   access: { read: allow('commerce'), create: nobody, update: allow('commerce'), delete: nobody },
-  hooks: { beforeChange: [enforceOrderRules], afterChange: [syncPayments] },
+  hooks: { beforeChange: [enforceOrderRules], afterChange: [syncPayments, queueOrderEmails] },
   fields: [
     { type: 'row', fields: [
       { name: 'status', type: 'select', required: true, defaultValue: 'PENDING', index: true, options: labels(ORDER_STATUSES) },
@@ -120,6 +120,19 @@ export const Orders: CollectionConfig = {
       { name: 'deliveryCharge', type: 'number', required: true, ...locked },
       { name: 'total', label: 'Total (BDT)', type: 'number', required: true, ...locked },
     ] },
+    { type: 'row', fields: [
+      { name: 'reservationStatus', label: 'Stock', type: 'select', required: true, defaultValue: 'TAKEN', index: true, options: [
+        { value: 'HELD', label: 'Held until the payment arrives' }, { value: 'TAKEN', label: 'Taken from stock for this order' },
+        { value: 'EXPIRED', label: 'Payment time over, back in stock' }, { value: 'RETURNED', label: 'Order ended, back in stock' },
+      ] satisfies { value: (typeof RESERVATION_STATUSES)[number]; label: string }[], ...locked },
+      { name: 'reservationExpiresAt', label: 'Held until', type: 'date', index: true, ...locked, admin: { readOnly: true, date: { pickerAppearance: 'dayAndTime' } } },
+      { name: 'reconciliation', label: 'Payment needs attention', type: 'select', required: true, defaultValue: 'NONE', index: true, options: [
+        { value: 'NONE', label: 'No' }, { value: 'PAID_NO_STOCK', label: 'Paid late, and the stock is gone: refund or restock' },
+        { value: 'PAID_AFTER_CANCEL', label: 'Paid after the order was cancelled: refund' }, { value: 'PAID_TWICE', label: 'Paid twice: refund one payment' }, { value: 'RESOLVED', label: 'Solved' },
+      ] satisfies { value: (typeof RECONCILIATION_STATUSES)[number]; label: string }[], admin: { description: 'Choose "Solved" after you have refunded or delivered.' } },
+    ] },
+    { name: 'payments', type: 'join', collection: 'payments', on: 'order', admin: { defaultColumns: ['transactionId', 'attempt', 'method', 'amount', 'status', 'createdAt'] } },
+    { name: 'emails', label: 'Emails to the customer', type: 'join', collection: 'order-emails', on: 'order', admin: { defaultColumns: ['kind', 'status', 'attempts', 'sentAt'] } },
     { name: 'staffNotes', type: 'textarea' },
     { name: 'orderNumber', type: 'text', required: true, unique: true, index: true, ...locked, admin: { readOnly: true, position: 'sidebar' } },
     { name: 'containsSamples', type: 'checkbox', defaultValue: false, ...locked, admin: { readOnly: true, position: 'sidebar' } },
@@ -142,8 +155,28 @@ export const Payments: CollectionConfig = {
     { name: 'amount', type: 'number', required: true },
     { name: 'currency', type: 'text', required: true, defaultValue: 'BDT' },
     { name: 'transactionId', type: 'text', required: true, unique: true, index: true },
+    { name: 'attempt', type: 'number', required: true, defaultValue: 1 },
     { name: 'gatewayReference', type: 'text' },
-    { name: 'gatewayResult', type: 'json', access: { read: allowField('owner') } },
+    { name: 'gatewayResult', type: 'json', access: { read: allowField('owner') }, admin: { components: { Field: '/components/admin/PlainJson#PlainJson' } } },
     { name: 'verifiedAt', type: 'date' },
+  ],
+}
+
+/** Every customer email waits here first, so a mail problem can never undo an order and a restart loses nothing. */
+export const OrderEmails: CollectionConfig = {
+  slug: 'order-emails',
+  labels: { singular: 'Customer email', plural: 'Customer emails' },
+  defaultSort: '-createdAt',
+  admin: { group: 'Commerce', useAsTitle: 'key', defaultColumns: ['order', 'kind', 'status', 'attempts', 'sentAt'], hidden: hiddenUnless('commerce') },
+  access: { read: allow('commerce'), create: nobody, update: nobody, delete: nobody },
+  fields: [
+    { name: 'key', type: 'text', required: true, unique: true, index: true, admin: { hidden: true } },
+    { name: 'order', type: 'relationship', relationTo: 'orders', index: true },
+    { name: 'kind', type: 'select', required: true, options: labels(ORDER_EMAILS) },
+    { name: 'status', type: 'select', required: true, defaultValue: 'QUEUED', index: true, options: labels(['QUEUED', 'SENDING', 'SENT', 'FAILED', 'SKIPPED']) },
+    { name: 'attempts', type: 'number', required: true, defaultValue: 0 },
+    { name: 'nextAttemptAt', type: 'date', index: true },
+    { name: 'sentAt', type: 'date' },
+    { name: 'problem', type: 'text' },
   ],
 }
