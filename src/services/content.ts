@@ -6,7 +6,8 @@ import type { CollectionSlug } from 'payload'
 
 import { contentVersion } from '@/hooks/revalidate'
 import { MAX_PER_LINE } from '@/lib/constants'
-import { env, onlinePaymentsEnabled } from '@/lib/env'
+import { bundledMedia } from '@/lib/bundled-media'
+import { env, onlinePaymentsEnabled, uploadsPossible } from '@/lib/env'
 import type { Album, Concert, LiveVideo, Product, SiteContent, StoryPhoto, Track } from '@/types/content'
 import type * as Cms from '@/types/payload'
 
@@ -16,8 +17,10 @@ type Upload = number | Cms.Media | null | undefined
 const asDoc = <T extends object>(value: number | T | null | undefined): T | null => (value && typeof value === 'object' ? value : null)
 
 /** Media paths stay relative, so they work on any host name. */
-const relative = (url: string) =>
-  url.startsWith(env.NEXT_PUBLIC_SITE_URL) ? url.slice(env.NEXT_PUBLIC_SITE_URL.length) : url
+const relative = (url: string) => {
+  const path = url.startsWith(env.NEXT_PUBLIC_SITE_URL) ? url.slice(env.NEXT_PUBLIC_SITE_URL.length) : url
+  return (!uploadsPossible && bundledMedia(path.split('/').at(-1)!)) || path
+}
 /** The file to show. Very large photos have a smaller copy. */
 export const fileUrl = (value: Upload): string => relative(asDoc(value)?.sizes?.large?.url || asDoc(value)?.url || '')
 /** The file exactly as staff uploaded it, for downloads. */

@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { siteUrl } from './site-url'
+
 const flag = z
   .enum(['true', 'false', ''])
   .optional()
@@ -13,12 +15,20 @@ const schema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   DATABASE_URL: z.string().min(1, 'DATABASE_URL is required (see .env.example)'),
   PAYLOAD_SECRET: z.string().min(24, 'PAYLOAD_SECRET needs at least 24 characters'),
+  /** Connections per server. Serverless hosts run many servers, so each one gets fewer. */
+  DATABASE_POOL_MAX: z
+    .string()
+    .optional()
+    .transform((value) => Number(value || (process.env.VERCEL ? 5 : 10)))
+    .refine((value) => Number.isInteger(value) && value >= 2 && value <= 100, 'DATABASE_POOL_MAX must be a whole number from 2 to 100'),
   NEXT_PUBLIC_SITE_URL: z
     .string()
     .optional()
-    .transform((value) => (value || 'http://localhost:3000').replace(/\/$/, '')),
+    .transform(() => siteUrl()),
   /** Shows records marked as samples and lets sample products be ordered. Never enable in production. */
   DEMO_CONTENT: flag,
+  /** A copy for the client to look at: search engines stay out, nothing is paid and no email is sent. */
+  CLIENT_REVIEW: flag,
   CRON_SECRET: optional,
   /** Encrypts the authenticator secrets of staff. Falls back to a key derived from PAYLOAD_SECRET. */
   MFA_ENCRYPTION_KEY: optional.refine((value) => !value || value.length >= 32, 'MFA_ENCRYPTION_KEY needs at least 32 characters'),
@@ -59,8 +69,8 @@ if (!parsed.success) {
 export const env = parsed.data
 
 export const isLocalSite = /^http:\/\/(localhost|127\.0\.0\.1)(:|$)/.test(env.NEXT_PUBLIC_SITE_URL)
-if (env.NODE_ENV === 'production' && env.DEMO_CONTENT && !isLocalSite) {
-  throw new Error('DEMO_CONTENT shows sample concerts and lets sample products be ordered. Set it to false for a public website.')
+if (env.NODE_ENV === 'production' && env.DEMO_CONTENT && !isLocalSite && !env.CLIENT_REVIEW) {
+  throw new Error('DEMO_CONTENT shows sample concerts and lets sample products be ordered. Set it to false for a public website, or set CLIENT_REVIEW=true for a review copy.')
 }
 if (!isLocalSite && (env.EMAIL_CAPTURE_DIR || env.SSLCOMMERZ_LOCAL_URL)) {
   throw new Error('EMAIL_CAPTURE_DIR and SSLCOMMERZ_LOCAL_URL are for local development. Remove them for a public website.')
@@ -69,7 +79,9 @@ if (!isLocalSite && (env.EMAIL_CAPTURE_DIR || env.SSLCOMMERZ_LOCAL_URL)) {
 export const r2Configured = Boolean(
   env.R2_ENDPOINT && env.R2_BUCKET && env.R2_ACCESS_KEY_ID && env.R2_SECRET_ACCESS_KEY,
 )
-export const emailConfigured = Boolean(env.EMAIL_CAPTURE_DIR || (env.RESEND_API_KEY && env.EMAIL_FROM_ADDRESS))
+/** Without a bucket, a serverless host loses every uploaded file, so uploads are switched off there. */
+export const uploadsPossible = r2Configured || !process.env.VERCEL
+export const emailConfigured = !env.CLIENT_REVIEW && Boolean(env.EMAIL_CAPTURE_DIR || (env.RESEND_API_KEY && env.EMAIL_FROM_ADDRESS))
 export const onlinePaymentsEnabled = Boolean(
-  env.SSLCOMMERZ_ENABLED && env.SSLCOMMERZ_STORE_ID && env.SSLCOMMERZ_STORE_PASSWORD,
+  !env.CLIENT_REVIEW && env.SSLCOMMERZ_ENABLED && env.SSLCOMMERZ_STORE_ID && env.SSLCOMMERZ_STORE_PASSWORD,
 )

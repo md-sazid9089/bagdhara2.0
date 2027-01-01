@@ -21,6 +21,7 @@ import { schedulingEndpoints } from './endpoints/scheduling'
 import { HeroSettings, Navigation, PlayerSettings, PressKit, SectionCopy, ShopSettings, SiteSettings } from './globals'
 import { captureAdapter } from './lib/email-capture'
 import { emailConfigured, env, isLocalSite, r2Configured } from './lib/env'
+import { ownOrigins } from './lib/site-url'
 import { guardSignIn } from './services/mfa'
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -28,7 +29,7 @@ const dirname = path.dirname(fileURLToPath(import.meta.url))
 export default buildConfig({
   secret: env.PAYLOAD_SECRET,
   serverURL: env.NEXT_PUBLIC_SITE_URL,
-  csrf: [env.NEXT_PUBLIC_SITE_URL],
+  csrf: ownOrigins(),
   graphQL: { disable: true },
   telemetry: false,
   onInit: (payload) => {
@@ -49,7 +50,7 @@ export default buildConfig({
   ],
   globals: [HeroSettings, SectionCopy, PressKit, Navigation, SiteSettings, PlayerSettings, ShopSettings],
   db: postgresAdapter({
-    pool: { connectionString: env.DATABASE_URL, max: 10 },
+    pool: { connectionString: env.DATABASE_URL, max: env.DATABASE_POOL_MAX, idleTimeoutMillis: 10_000, connectionTimeoutMillis: 15_000 },
     migrationDir: path.resolve(dirname, 'migrations'),
     // Every schema change goes through a migration, in development too.
     push: false,

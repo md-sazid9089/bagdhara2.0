@@ -13,7 +13,7 @@ const EVENT_LABELS: Record<(typeof EVENT_TYPES)[number], string> = {
   UNIVERSITY: 'University event', CONCERT: 'Concert', FESTIVAL: 'Festival', CORPORATE: 'Corporate event', PRIVATE: 'Private event', OTHER: 'Something else',
 }
 
-export function BookingForm() {
+export function BookingForm({ demo }: { demo: boolean }) {
   const { errors, message, sending, send, clearError } = useJsonForm<{ reference: string }>('/api/site/bookings')
   const [reference, setReference] = useState<string | null>(null)
   const [today, setToday] = useState<string>()
@@ -57,7 +57,7 @@ export function BookingForm() {
     return (
       <div className="slip sent" ref={done} tabIndex={-1} role="status">
         <h3>We have your request</h3>
-        <p>Your reference is <b>{reference}</b>. The band will reply by phone or email.</p>
+        <p>Your reference is <b>{reference}</b>. {demo ? 'This is a test request. It is only stored in the dashboard of this copy of the site.' : 'The band will reply by phone or email.'}</p>
         <button type="button" className="btn" onClick={() => { key.current = ''; setReference(null) }}>Send another</button>
       </div>
     )

@@ -18,6 +18,10 @@ const fail = (message: string): never => {
 }
 
 const { totalDocs } = await payload.count({ collection: 'users', where: { role: { equals: 'OWNER' } } })
+if (totalDocs && process.env.OWNER_KEEP === 'true') {
+  console.log('An owner already exists. Nothing was changed.')
+  process.exit(0)
+}
 if (totalDocs) fail('An owner already exists. Sign in at /admin and add people under Users.')
 
 const visible = createInterface({ input: process.stdin, output: process.stdout })

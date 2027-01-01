@@ -78,7 +78,7 @@ export async function placeOrder(payload: Payload, input: OrderInput): Promise<{
           status: 'PENDING', paymentStatus: input.paymentMethod === 'COD' ? 'UNPAID' : 'PENDING', paymentMethod: input.paymentMethod,
           ...(input.paymentMethod === 'COD' ? { reservationStatus: 'TAKEN' } : { reservationStatus: 'HELD', reservationExpiresAt: holdUntil() }), reconciliation: 'NONE',
           customer: input.customer, items: items.map((item) => item.line),
-          subtotal, deliveryCharge, total, containsSamples: items.some((item) => item.isSample),
+          subtotal, deliveryCharge, total, containsSamples: env.CLIENT_REVIEW || items.some((item) => item.isSample),
         },
       })
       for (const { line: item } of items) {

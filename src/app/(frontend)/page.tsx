@@ -36,7 +36,7 @@ export default async function Home() {
         {site.milestones.length > 0 && <Suspense><Story heading={site.copy.story} milestones={site.milestones} /></Suspense>}
         {site.videos.length > 0 && <Suspense><Live videos={site.videos} copy={site.copy.live} /></Suspense>}
         <Suspense><Merch products={site.products} heading={site.copy.merch} /></Suspense>
-        <Suspense><Booking copy={site.copy.booking} contact={site.settings.contact} /></Suspense>
+        <Suspense><Booking copy={site.copy.booking} contact={site.settings.contact} demo={site.demo} /></Suspense>
       </main>
       <Footer content={site} line={footerLine(site)} />
       {/* Last in line, because it moves parts of every section and each must be started first. */}

@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server'
 
 import { adminPolicy, publicPolicy, uploadAddresses } from '@/lib/csp'
+import { siteUrl } from '@/lib/site-url'
 
 /** Gives every page its own Content Security Policy. Next.js reads the nonce from the request header. */
 export function proxy(request: NextRequest) {
@@ -8,7 +9,7 @@ export function proxy(request: NextRequest) {
   const isAdmin = /^\/admin(\/|$)/.test(request.nextUrl.pathname)
   const options = {
     nonce,
-    https: Boolean(process.env.NEXT_PUBLIC_SITE_URL?.startsWith('https://')),
+    https: siteUrl().startsWith('https://'),
     development: process.env.NODE_ENV === 'development',
   }
   const policy = isAdmin

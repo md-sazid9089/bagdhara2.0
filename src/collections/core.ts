@@ -7,8 +7,9 @@ import { keepWhileUsed } from '@/hooks/references'
 import { answerMissingFile, giveUniqueName, keepOriginalName } from '@/hooks/media'
 import { revalidateAfterChange, revalidateAfterDelete } from '@/hooks/revalidate'
 import { MIN_PASSWORD } from '@/lib/constants'
-import { r2Configured } from '@/lib/env'
+import { r2Configured, uploadsPossible } from '@/lib/env'
 import { IMAGE_SIZES, MEDIA_DIR } from '@/lib/media-names'
+import { siteUrl } from '@/lib/site-url'
 
 import { bilingual, contentCollection, focusField, httpsUrl, orderField } from './shared'
 
@@ -20,7 +21,7 @@ export const Users: CollectionConfig = {
     maxLoginAttempts: 6,
     lockTime: 15 * 60 * 1000,
     useSessions: true,
-    cookies: { secure: process.env.NODE_ENV === 'production' && !process.env.NEXT_PUBLIC_SITE_URL?.startsWith('http://'), sameSite: 'Lax' },
+    cookies: { secure: process.env.NODE_ENV === 'production' && !siteUrl().startsWith('http://'), sameSite: 'Lax' },
   },
   access: {
     admin: ({ req }) => Boolean(req.user),
@@ -92,10 +93,10 @@ export const Users: CollectionConfig = {
 export const Media: CollectionConfig = {
   slug: 'media',
   labels: { singular: 'Media file', plural: 'Media library' },
-  admin: { group: 'Administration', useAsTitle: 'alt', defaultColumns: ['filename', 'alt', 'isPrivate'] },
+  admin: { group: 'Administration', useAsTitle: 'alt', defaultColumns: ['filename', 'alt', 'isPrivate'], description: uploadsPossible ? undefined : 'New files cannot be added on this copy of the site, because no file storage is connected yet. Descriptions can be changed.' },
   access: {
     read: ({ req }) => (req.user ? true : { isPrivate: { not_equals: true } }),
-    create: isStaff,
+    create: uploadsPossible ? isStaff : nobody,
     // Shop staff add product photos, but cannot replace or hide the band's files.
     update: allow('content'),
     delete: allow('content'),

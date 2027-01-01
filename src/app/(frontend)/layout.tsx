@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import { headers } from 'next/headers'
+import { after } from 'next/server'
 import type { ReactNode } from 'react'
 
 import { Nav } from '@/components/layout/Nav'
@@ -8,6 +9,7 @@ import { PlayerProvider } from '@/components/layout/PlayerProvider'
 import { BagProvider } from '@/components/merch/BagProvider'
 import { env } from '@/lib/env'
 import { getSite } from '@/services/content'
+import { maintainAfterVisit } from '@/services/idle-maintenance'
 
 import '@/styles/site.css'
 
@@ -44,6 +46,7 @@ addEventListener('scroll',()=>{r.classList.remove('early');begun=1;done()},{once
 
 export default async function Layout({ children }: { children: ReactNode }) {
   const { navigation, tracks, player, products, shop } = await getSite()
+  if (process.env.VERCEL) after(maintainAfterVisit)
   const nonce = (await headers()).get('x-nonce') ?? undefined
   return (
     <html lang="en" suppressHydrationWarning data-scroll-behavior="smooth">

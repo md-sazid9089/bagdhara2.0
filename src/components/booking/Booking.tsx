@@ -3,7 +3,7 @@ import type { SiteContent } from '@/types/content'
 
 import { BookingForm } from './BookingForm'
 
-export function Booking({ copy, contact }: { copy: SiteContent['copy']['booking']; contact: SiteContent['settings']['contact'] }) {
+export function Booking({ copy, contact, demo }: { copy: SiteContent['copy']['booking']; contact: SiteContent['settings']['contact']; demo: boolean }) {
   return (
     <section className="sec book" id="booking">
       <div className="lay">
@@ -18,7 +18,7 @@ export function Booking({ copy, contact }: { copy: SiteContent['copy']['booking'
             </dl>
           )}
         </div>
-        <BookingForm />
+        <BookingForm demo={demo} />
       </div>
     </section>
   )
