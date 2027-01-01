@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next'
+import { headers } from 'next/headers'
 import type { ReactNode } from 'react'
 
 import { Nav } from '@/components/layout/Nav'
@@ -27,16 +28,26 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 export const viewport: Viewport = { themeColor: '#0F1D19', viewportFit: 'cover' }
 
+/** Sections below the first screen, in page order. The same names are in refinements.css. */
+const HELD = ['music', 'tour', 'lineup', 'story', 'live', 'merch', 'booking', 'foot']
+
 // The train starts off-screen only when it can arrive. If the main script fails, CSS brings it in after 3 seconds.
 const ARRIVE = `if(location.pathname==='/'&&!location.hash&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('arrive')`
 // Pictures further down wait until the first screen has loaded, or until the visitor starts to scroll.
-const EARLY = `{const r=document.documentElement,go=()=>r.classList.remove('early');if(!location.hash&&!scrollY){r.classList.add('early');addEventListener('load',go,{once:true});addEventListener('scroll',go,{once:true,passive:true});setTimeout(go,6000)}}`
+// The sections down there are laid out after that too, one at a time, so that a slow phone can answer a tap in between.
+const EARLY = `{const r=document.documentElement,d=r.dataset;let begun=0;
+const done=()=>{if('hold' in d){delete d.hold;dispatchEvent(new Event('laidout'))}};
+const next=()=>{if(!d.hold)return done();d.hold=d.hold.split(' ').slice(1).join(' ');requestAnimationFrame(()=>setTimeout(next))};
+const go=()=>{if(!begun){begun=1;r.classList.remove('early');next()}};
+if(!location.hash&&!scrollY){r.classList.add('early');if(location.pathname==='/')d.hold='${HELD.join(' ')}';addEventListener('load',go,{once:true});
+addEventListener('scroll',()=>{r.classList.remove('early');begun=1;done()},{once:true,passive:true});setTimeout(go,6000)}}`
 
 export default async function Layout({ children }: { children: ReactNode }) {
   const { navigation, tracks, player, products, shop } = await getSite()
+  const nonce = (await headers()).get('x-nonce') ?? undefined
   return (
     <html lang="en" suppressHydrationWarning data-scroll-behavior="smooth">
-      <head><script dangerouslySetInnerHTML={{ __html: `${ARRIVE};${EARLY}` }} /></head>
+      <head><script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: `${ARRIVE};${EARLY}` }} /></head>
       <body>
         <a className="skip" href="#content">Skip to content</a>
         <PlayerProvider tracks={tracks} config={player}>

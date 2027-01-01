@@ -5,7 +5,7 @@ import { useCallback, useRef, type Ref } from 'react'
 
 import { Modal, type ModalHandle } from '@/components/shared/Modal'
 import { gsap } from '@/lib/client/gsap'
-import { motion } from '@/lib/client/motion'
+import { canAnimate } from '@/lib/client/motion'
 import { MAX_PER_LINE } from '@/lib/constants'
 import { taka } from '@/lib/rules'
 
@@ -38,7 +38,7 @@ export function BagDrawer({ ref }: { ref: Ref<ModalHandle> }) {
   const root = useRef<HTMLHeadingElement>(null)
   const onOpened = useCallback((dialog: HTMLElement) => {
     const items = dialog.querySelectorAll('li')
-    if (!motion.reduced && items.length) gsap.from(items, { x: 40, opacity: 0, duration: 0.45, stagger: 0.06, delay: 0.12, ease: 'power3.out', clearProps: 'all' })
+    if (canAnimate() && items.length) gsap.from(items, { x: 40, opacity: 0, duration: 0.45, stagger: 0.06, delay: 0.12, ease: 'power3.out', clearProps: 'all' })
   }, [])
 
   return (

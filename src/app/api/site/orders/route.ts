@@ -1,12 +1,14 @@
+import { after } from 'next/server'
+
 import { problem, readJson } from '@/lib/http'
-import { expireSiteContent } from '@/hooks/revalidate'
 import { recordEvent } from '@/services/analytics'
 import { notifyBand } from '@/services/notify'
 import { OrderProblem, placeOrder } from '@/services/orders'
 import { cms } from '@/services/payload'
 import { withinLimit } from '@/services/rate-limit'
 import { orderSchema } from '@/services/schemas'
-import { startPayment } from '@/services/sslcommerz'
+import { deliverOrderEmails } from '@/services/order-emails'
+import { startPayment } from '@/services/payments'
 
 export async function POST(request: Request) {
   const parsed = await readJson(request, orderSchema)
@@ -18,7 +20,6 @@ export async function POST(request: Request) {
     const orderUrl = `/order/${order.publicToken}`
 
     if (!repeated) {
-      expireSiteContent() // stock changed
       await recordEvent(payload, { type: 'order_placed', path: '/checkout' })
       const notificationStatus = await notifyBand(payload, `New order ${order.orderNumber}`, [
         ['Order', order.orderNumber], ['Total', `BDT ${order.total}`], ['Payment', order.paymentMethod],
@@ -28,7 +29,8 @@ export async function POST(request: Request) {
         .update({ collection: 'orders', id: order.id, data: { notificationStatus } })
         .catch((error) => payload.logger.error({ err: error, id: order.id }, 'Notification status was not saved'))
     }
-    if (order.paymentMethod === 'SSLCOMMERZ' && order.paymentStatus !== 'PAID') {
+    after(() => deliverOrderEmails(payload))
+    if (order.paymentMethod === 'SSLCOMMERZ' && order.paymentStatus === 'PENDING') {
       try {
         return Response.json({ url: await startPayment(payload, order) }, { status: 201 })
       } catch (error) {

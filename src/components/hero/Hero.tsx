@@ -1,13 +1,13 @@
-import { preload } from 'react-dom'
-
 import type { SiteContent } from '@/types/content'
 
 import { HeroWindows } from './HeroWindows'
 
 export function Hero({ signs, windows, title }: { signs: SiteContent['signs']; windows: SiteContent['windows']; title: string }) {
-  preload('/assets/textures/coach-metal.webp', { as: 'image', fetchPriority: 'high' })
   return (
     <section className="hero" id="top">
+      {/* The metal of the coach is the largest picture on the first screen, and it is only named in the CSS. */}
+      <link rel="preload" as="image" href="/assets/textures/coach-metal-phone.webp" media="(max-width: 760px)" fetchPriority="high" />
+      <link rel="preload" as="image" href="/assets/textures/coach-metal.webp" media="(min-width: 761px)" fetchPriority="high" />
       <h1 className="sr">{title}</h1>
       <div className="coach">
         <div className="hood" />

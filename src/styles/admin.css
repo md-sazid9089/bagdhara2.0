@@ -36,3 +36,19 @@ a.bd-card:hover { border-color: var(--theme-elevation-400); border-left-color: v
   .bd-cal > div { min-height: 0; border: 0; padding: 4px 0; }
   .bd-cal > .bd-dow, .bd-cal > .bd-quiet { display: none; }
 }
+.bd-two { max-width: 560px; display: grid; gap: 18px; justify-items: start; }
+.bd-two h1, .bd-two p { margin: 0; }
+.bd-two > .bd-notice { width: 100%; }
+.bd-code { display: grid; gap: 8px; justify-items: start; }
+.bd-code input { width: 260px; min-height: 48px; padding: 8px 12px; border: 1px solid var(--theme-elevation-400); border-radius: 4px; background: var(--theme-input-bg); color: inherit; font-size: 1.35rem; letter-spacing: 0.08em; }
+.bd-code .bd-empty { padding: 0; }
+.bd-wrong { color: var(--theme-error-600); }
+.bd-steps { margin: 0; padding-left: 22px; display: grid; gap: 14px; }
+.bd-qr { display: block; margin: 12px 0; background: #fff; }
+.bd-key { overflow-wrap: anywhere; user-select: all; }
+.bd-codes { list-style: none; margin: 0; padding: 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px 20px; width: 100%; border: 1px solid var(--theme-elevation-150); }
+.bd-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.bd-check { display: flex; gap: 8px; align-items: center; min-height: 44px; }
+.bd-schedule ul { margin: 8px 0; padding-left: 20px; }
+.bd-schedule p { margin: 8px 0; }
+.bd-json pre { max-height: 320px; overflow: auto; padding: 12px; background: var(--theme-elevation-50); }

@@ -11,12 +11,17 @@ import sharp from 'sharp'
 import { hasArea } from './access'
 import { AnalyticsEvents, Subscribers } from './collections/audience'
 import { BandMembers, StoryMilestones } from './collections/band'
-import { InventoryMovements, Orders, Payments, Products, ProductVariants } from './collections/commerce'
-import { Gallery, HeroSlides, Media, PressAssets, RateLimits, Users } from './collections/core'
+import { InventoryMovements, OrderEmails, Orders, Payments, Products, ProductVariants } from './collections/commerce'
+import { ContentChanges, Gallery, HeroSlides, Media, PressAssets, RateLimits, Users } from './collections/core'
 import { BookingRequests, Concerts, OrganizerContacts, Venues } from './collections/events'
+import { AuditLog, MfaCredentials, MfaSessions } from './collections/security'
 import { Albums, LiveVideos, Tracks } from './collections/music'
+import { uniqueSignedNames } from './endpoints/signed-names'
+import { schedulingEndpoints } from './endpoints/scheduling'
 import { HeroSettings, Navigation, PlayerSettings, PressKit, SectionCopy, ShopSettings, SiteSettings } from './globals'
+import { captureAdapter } from './lib/email-capture'
 import { emailConfigured, env, isLocalSite, r2Configured } from './lib/env'
+import { guardSignIn } from './services/mfa'
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -27,6 +32,7 @@ export default buildConfig({
   graphQL: { disable: true },
   telemetry: false,
   onInit: (payload) => {
+    guardSignIn(payload)
     if (env.NODE_ENV === 'production' && !isLocalSite && !env.TRUSTED_PROXY_COUNT) {
       payload.logger.warn('TRUSTED_PROXY_COUNT is 0, so all visitors share one limit for bookings and orders. Set it to the number of proxies in front of the app.')
     }
@@ -37,9 +43,9 @@ export default buildConfig({
     HeroSlides, BandMembers, StoryMilestones, LiveVideos, Gallery, PressAssets,
     Albums, Tracks,
     BookingRequests, Concerts, Venues, OrganizerContacts,
-    Products, ProductVariants, InventoryMovements, Orders, Payments,
+    Products, ProductVariants, InventoryMovements, Orders, Payments, OrderEmails,
     Subscribers, AnalyticsEvents,
-    Users, Media, RateLimits,
+    Users, Media, AuditLog, MfaCredentials, MfaSessions, RateLimits, ContentChanges,
   ],
   globals: [HeroSettings, SectionCopy, PressKit, Navigation, SiteSettings, PlayerSettings, ShopSettings],
   db: postgresAdapter({
@@ -48,7 +54,7 @@ export default buildConfig({
     // Every schema change goes through a migration, in development too.
     push: false,
   }),
-  email: emailConfigured
+  email: env.EMAIL_CAPTURE_DIR ? captureAdapter(env.EMAIL_CAPTURE_DIR) : emailConfigured
     ? resendAdapter({
         apiKey: env.RESEND_API_KEY!,
         defaultFromAddress: env.EMAIL_FROM_ADDRESS!,
@@ -70,9 +76,13 @@ export default buildConfig({
         credentials: { accessKeyId: env.R2_ACCESS_KEY_ID ?? '', secretAccessKey: env.R2_SECRET_ACCESS_KEY ?? '' },
       },
     }),
+    uniqueSignedNames,
   ],
   upload: { limits: { fileSize: 40_000_000 } },
+  endpoints: schedulingEndpoints,
   jobs: {
+    // Finished jobs stay for 30 days, so that editors see what was published on schedule.
+    deleteJobOnComplete: false,
     // Publishes scheduled content every minute on a normal server. On Vercel, a cron job calls /api/payload-jobs/run.
     autoRun: [{ cron: '* * * * *' }],
     shouldAutoRun: () => !process.env.VERCEL,
@@ -90,9 +100,11 @@ export default buildConfig({
     meta: { titleSuffix: ' | Bagdhara' },
     components: {
       graphics: { Logo: '/components/admin/Brand#Logo', Icon: '/components/admin/Brand#Icon' },
+      beforeLogin: ['/components/admin/SecondStep#SecondStep'],
       beforeDashboard: ['/components/admin/Dashboard#Dashboard'],
       afterNavLinks: ['/components/admin/NavLinks#NavLinks'],
       views: {
+        twoStep: { Component: '/components/admin/TwoStepView#TwoStepView', path: '/two-step' },
         calendar: { Component: '/components/admin/CalendarView#CalendarView', path: '/calendar' },
         analytics: { Component: '/components/admin/AnalyticsView#AnalyticsView', path: '/analytics' },
       },

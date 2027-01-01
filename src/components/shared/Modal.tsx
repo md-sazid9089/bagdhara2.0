@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useImperativeHandle, useRef, type DialogHTMLAttributes, type ReactNode, type Ref } from 'react'
 
-import { gsap } from '@/lib/client/gsap'
-import { motion } from '@/lib/client/motion'
+import { gsap, gsapReady } from '@/lib/client/gsap'
+import { canAnimate } from '@/lib/client/motion'
 
 export type ModalHandle = { show: () => void; hide: () => void; element: HTMLDialogElement | null }
 
@@ -36,7 +36,7 @@ export function Modal({ ref, kind, children, onOpened, onClosed, ...props }: Pro
     if (!node || node.open) return
     opener.current = document.activeElement as HTMLElement | null
     node.showModal()
-    if (!motion.reduced) {
+    if (canAnimate()) {
       gsap.fromTo(node, MOTION[kind].from, { x: 0, y: 0, xPercent: 0, scale: 1, opacity: 1, duration: 0.46, ease: 'power3.out', clearProps: 'all', overwrite: true })
     }
     onOpened?.(node)
@@ -45,7 +45,7 @@ export function Modal({ ref, kind, children, onOpened, onClosed, ...props }: Pro
   const hide = useCallback(() => {
     const node = dialog.current
     if (!node?.open) return
-    if (motion.reduced) return node.close()
+    if (!canAnimate()) return node.close()
     node.classList.add('out')
     gsap.to(node, {
       ...MOTION[kind].to, duration: 0.26, ease: 'power2.in', overwrite: true,
@@ -72,7 +72,7 @@ export function Modal({ ref, kind, children, onOpened, onClosed, ...props }: Pro
     node.addEventListener('touchmove', onTouchMove, { passive: false })
     return () => {
       node.removeEventListener('touchmove', onTouchMove)
-      gsap.killTweensOf(node)
+      if (gsapReady()) gsap.killTweensOf(node)
       if (node.open) node.close()
     }
   }, [])

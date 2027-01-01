@@ -45,9 +45,9 @@ const PHOTOS: Record<string, [folder: string, alt: string]> = {
 }
 const media: Record<string, number> = {}
 for (const [name, [folder, alt]] of Object.entries(PHOTOS)) {
-  // An older ./media folder makes Payload store crest.webp as crest-1.webp.
-  const alike = await payload.find({ collection: 'media', where: { filename: { contains: name } }, pagination: false })
-  const found = alike.docs.find(({ filename }) => new RegExp(`^${name}(-\\d+)?\\.webp$`).test(filename ?? ''))
+  // A first build could store crest.webp as crest-1.webp.
+  const alike = await payload.find({ collection: 'media', where: { originalFilename: { contains: name } }, sort: 'id', pagination: false })
+  const found = alike.docs.find(({ originalFilename }) => new RegExp(`^${name}(-\\d+)?\\.webp$`).test(originalFilename ?? ''))
   if (!found) created++
   media[name] = (found ?? (await payload.create({ collection: 'media', data: { alt }, filePath: path.resolve('public/assets', folder, `${name}.webp`) }))).id
 }

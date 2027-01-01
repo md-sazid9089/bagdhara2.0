@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Field } from '@/components/shared/Field'
 import { useJsonForm } from '@/lib/client/form'
 import { gsap } from '@/lib/client/gsap'
-import { motion } from '@/lib/client/motion'
+import { canAnimate } from '@/lib/client/motion'
 import { EVENT_TYPES } from '@/lib/constants'
 import { dhakaDay } from '@/lib/rules'
 
@@ -48,7 +48,7 @@ export function BookingForm() {
     if (answer.ok) setReference(answer.data.reference)
   }
   const magnet = (event: React.PointerEvent<HTMLButtonElement>) => {
-    if (motion.reduced || event.pointerType !== 'mouse') return
+    if (!canAnimate() || event.pointerType !== 'mouse') return
     const box = event.currentTarget.getBoundingClientRect()
     gsap.to(event.currentTarget, { x: (event.clientX - box.left - box.width / 2) * 0.22, y: (event.clientY - box.top - box.height / 2) * 0.32, duration: 0.4, ease: 'power3.out', overwrite: 'auto' })
   }
@@ -83,7 +83,7 @@ export function BookingForm() {
       <Field name="requirements" label="Anything else?" error={errors.requirements}>{(field) => <textarea {...field} rows={2} maxLength={3000} />}</Field>
       <div className="trap" aria-hidden="true"><label>Website<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
       <div className="send">
-        <button className="btn mag big-cta" disabled={sending} onPointerMove={magnet} onPointerLeave={(event) => { if (!motion.reduced) gsap.to(event.currentTarget, { x: 0, y: 0, duration: 0.8, ease: 'elastic.out(1,.45)', overwrite: 'auto' }) }}>{sending ? 'Sending' : 'Send booking'}</button>
+        <button className="btn mag big-cta" disabled={sending} onPointerMove={magnet} onPointerLeave={(event) => { if (canAnimate()) gsap.to(event.currentTarget, { x: 0, y: 0, duration: 0.8, ease: 'elastic.out(1,.45)', overwrite: 'auto' }) }}>{sending ? 'Sending' : 'Send booking'}</button>
         <p className="msg err" role="alert">{message}</p>
       </div>
     </form>

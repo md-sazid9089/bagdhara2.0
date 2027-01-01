@@ -187,8 +187,8 @@ it('counts attempts across requests', async () => {
 it('moves the public content on when a scheduled record is published', async () => {
   const product = await payload.create({ collection: 'products', data: { name: 'Later', price: 100, category: 'Test', text: 'x', artwork: 'tee', _status: 'draft' } })
   await payload.jobs.queue({ task: 'schedulePublish', input: { type: 'publish', doc: { relationTo: 'products', value: product.id } } })
-  const before = contentVersion()
+  const before = await contentVersion(payload)
   await payload.jobs.run()
   expect((await payload.findByID({ collection: 'products', id: product.id }))._status).toBe('published')
-  expect(contentVersion()).toBeGreaterThan(before)
+  expect(await contentVersion(payload)).not.toBe(before)
 })

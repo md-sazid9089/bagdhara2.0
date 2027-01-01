@@ -6,8 +6,8 @@ import { useEffect, useRef, useState } from 'react'
 
 import { useBag } from '@/components/merch/BagProvider'
 import { Modal, type ModalHandle } from '@/components/shared/Modal'
-import { gsap } from '@/lib/client/gsap'
-import { motion } from '@/lib/client/motion'
+import { gsap, withGsap } from '@/lib/client/gsap'
+import { canAnimate, motion } from '@/lib/client/motion'
 import type { NavItem } from '@/types/content'
 
 import { MusicPlayer } from './MusicPlayer'
@@ -35,7 +35,7 @@ export function Nav({ items }: { items: NavItem[] }) {
   }, [home])
 
   // The double line under the active link slides from one link to the next.
-  useEffect(() => {
+  useEffect(() => withGsap(() => {
     const place = () => {
       const target = links.current?.querySelector<HTMLElement>(`[data-section="${hovered ?? current}"]`)
       const duration = motion.reduced ? 0 : 0.45
@@ -52,12 +52,12 @@ export function Nav({ items }: { items: NavItem[] }) {
     void document.fonts.ready.then(place)
     addEventListener('resize', place)
     return () => removeEventListener('resize', place)
-  }, [current, hovered])
+  }), [current, hovered])
 
   const href = (item: NavItem) => (home ? `#${item.section}` : `/#${item.section}`)
   const openMenu = () => {
     menu.current?.show()
-    if (!motion.reduced && menu.current?.element) {
+    if (canAnimate() && menu.current?.element) {
       gsap.from(menu.current.element.querySelectorAll('a'), { x: -22, opacity: 0, duration: 0.42, stagger: 0.035, delay: 0.06, ease: 'power3.out', clearProps: 'all' })
     }
   }

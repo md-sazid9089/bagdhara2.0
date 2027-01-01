@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import { slugify } from '@/collections/shared'
-import { canMoveOrder, dhakaDay, isBangladeshiMobile, isPastConcert, normalizePhone, taka } from '@/lib/rules'
+import { adminPolicy, publicPolicy, uploadAddresses } from '@/lib/csp'
+import { canMoveOrder, dateParts, dhakaDay, isBangladeshiMobile, isPastConcert, normalizePhone, taka } from '@/lib/rules'
 import { bookingSchema, fieldErrors, orderSchema, trackSchema } from '@/services/schemas'
 import { validationMatches } from '@/services/sslcommerz'
 
@@ -58,4 +59,37 @@ describe('SSLCommerz validation', () => {
   it('accepts an exact match', () => expect(validationMatches(good, 'T1', 550)).toBe(true))
   it.each([{ status: 'FAILED' }, { tran_id: 'T2' }, { currency_amount: '1.00' }, { currency_type: 'USD' }, { risk_level: '1' }])('refuses %o', (change) =>
     expect(validationMatches({ ...good, ...change }, 'T1', 550)).toBe(false))
+})
+
+describe('dates are written the way browsers write them for Dhaka', () => {
+  it('matches the time zone data for every day of four years, just before and after midnight', () => {
+    const format = (date: Date, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dhaka', ...options }).format(date)
+    for (let day = 0; day < 1461; day += 1) {
+      for (const minute of [17 * 60 + 59, 18 * 60]) {
+        const date = new Date(Date.UTC(2025, 0, 1 + day, 0, minute))
+        const { day: number, month, year } = dateParts(date)
+        expect(`${Number(number)} ${month} ${year}`).toBe(format(date, { day: 'numeric', month: 'short', year: 'numeric' }))
+      }
+    }
+  })
+  it('groups large amounts', () => expect([0, 999, 1000, 1234567].map(taka)).toEqual(['৳ 0', '৳ 999', '৳ 1,000', '৳ 1,234,567']))
+})
+
+describe('content security policy', () => {
+  const live = { nonce: 'n', https: true, development: false }
+  it('keeps development exceptions and wildcards out of production', () => {
+    for (const policy of [publicPolicy(live), adminPolicy(live)]) {
+      expect(policy).not.toMatch(/unsafe-eval|ws:|\*/)
+      expect(policy).toContain('upgrade-insecure-requests')
+      expect(/script-src [^;]+/.exec(policy)![0]).not.toContain('unsafe-inline')
+    }
+    expect(publicPolicy({ ...live, development: true })).toContain("'unsafe-eval'")
+  })
+  it('lets only the dashboard upload to the bucket', () => {
+    const uploads = uploadAddresses('https://account.r2.cloudflarestorage.com', 'media')
+    expect(uploads).toEqual(['https://account.r2.cloudflarestorage.com', 'https://media.account.r2.cloudflarestorage.com'])
+    expect(adminPolicy({ ...live, uploads })).toContain(`connect-src 'self' ${uploads.join(' ')}`)
+    expect(publicPolicy({ ...live, uploads })).not.toContain('cloudflarestorage')
+    expect(uploadAddresses(undefined, 'media')).toEqual([])
+  })
 })

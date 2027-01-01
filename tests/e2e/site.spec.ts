@@ -175,3 +175,36 @@ test('music and video never play together', async ({ page }) => {
   await page.getByRole('button', { name: 'Play Bus Sohokari' }).first().click()
   await expect(page.locator('.frame iframe')).toHaveCount(0)
 })
+
+test('phones get the small pictures, and sections are ready once the first screen is painted', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const files: string[] = []
+  page.on('request', (request) => files.push(new URL(request.url()).pathname))
+  await open(page)
+  await expect(page.locator('html[data-hold], html.early')).toHaveCount(0)
+  expect(files).toContain('/assets/textures/coach-metal-phone.webp')
+  expect(files).not.toContain('/assets/textures/coach-metal.webp')
+  expect(files).toContain('/assets/fonts/archivo-latin.woff2')
+  expect(await page.locator('.win img').first().evaluate((image: HTMLImageElement) => image.currentSrc)).toMatch(/-720x\d+\.webp$/)
+})
+
+test('everything can still be read and used when the animation library does not load', async ({ page }) => {
+  let blocked = 0
+  await page.route(/_next\/static\/chunks/, async (route) => {
+    const response = await route.fetch()
+    if (!(await response.text()).includes('InertiaPlugin')) return route.fulfill({ response })
+    blocked++
+    return route.abort()
+  })
+  const errors = await open(page)
+  expect(blocked).toBeGreaterThan(0)
+  await expect(page.locator('.coach')).toBeInViewport()
+  await page.getByRole('button', { name: /^Choose size/ }).click()
+  await expect(page.locator('.qv')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.qv')).not.toBeVisible()
+  // Without the scroll animation, every chapter of the story is on the page.
+  await expect(page.locator('.story.run')).toHaveCount(0)
+  for (const chapter of await page.locator('.st-ch').all()) await expect(chapter).toBeVisible()
+  expect(errors).toEqual([])
+})

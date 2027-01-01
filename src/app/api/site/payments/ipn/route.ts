@@ -1,6 +1,9 @@
+import { after } from 'next/server'
+
 import { problem } from '@/lib/http'
+import { deliverOrderEmails } from '@/services/order-emails'
 import { cms } from '@/services/payload'
-import { settlePayment } from '@/services/sslcommerz'
+import { settlePayment } from '@/services/payments'
 
 /** Server-to-server notice from SSLCommerz. Its content is only a hint until the gateway confirms it. */
 export async function POST(request: Request) {
@@ -11,6 +14,7 @@ export async function POST(request: Request) {
   const payload = await cms()
   try {
     const result = await settlePayment(payload, { transactionId, validationId: typeof validationId === 'string' ? validationId : undefined })
+    if (result === 'paid') after(() => deliverOrderEmails(payload))
     return Response.json({ result })
   } catch (error) {
     payload.logger.error({ err: error }, 'Payment notice failed')

@@ -4,7 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 
 import { notifyBand } from '@/services/notify'
 import { placeOrder } from '@/services/orders'
-import { settlePayment, startPayment } from '@/services/sslcommerz'
+import { settlePayment, startPayment } from '@/services/payments'
 
 // Runs before the imports above, so the services see a configured shop and mailbox. No request leaves this machine.
 vi.hoisted(() => {

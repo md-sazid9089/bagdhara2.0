@@ -5,8 +5,8 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { ArrowIcon } from '@/components/shared/Icons'
 import { Modal, type ModalHandle } from '@/components/shared/Modal'
 import { useAfterLoad } from '@/lib/client/after-load'
-import { gsap } from '@/lib/client/gsap'
-import { motion } from '@/lib/client/motion'
+import { gsap, withGsap } from '@/lib/client/gsap'
+import { canAnimate } from '@/lib/client/motion'
 import type { HeroWindow } from '@/types/content'
 
 import { mountCarousel, type Carousel } from './carousel'
@@ -32,18 +32,18 @@ export function HeroWindows({ windows }: { windows: HeroWindow[] }) {
   const [halted, setHalted] = useState(false)
   const { firstBefore, style } = layout(windows)
 
-  useEffect(() => {
+  useEffect(() => withGsap(() => {
     carousel.current = mountCarousel(root.current!, (chosen) => {
       setIndex(chosen)
       lightbox.current?.show()
       if (photo.current) gsap.set(photo.current, { x: 0, opacity: 1 })
     })
     return () => carousel.current?.destroy()
-  }, [])
+  }), [])
 
   const step = (direction: number) => {
     setIndex((value) => (value + direction + windows.length) % windows.length)
-    if (!motion.reduced) gsap.fromTo(photo.current, { x: direction * 70, opacity: 0 }, { x: 0, opacity: 1, duration: 0.38, ease: 'power3.out', overwrite: true })
+    if (canAnimate()) gsap.fromTo(photo.current, { x: direction * 70, opacity: 0 }, { x: 0, opacity: 1, duration: 0.38, ease: 'power3.out', overwrite: true })
   }
   const fit = (image: HTMLImageElement) => { image.style.width = `${Math.min(image.naturalWidth * 1.7, innerWidth)}px` }
   const current = windows[index]
@@ -55,7 +55,7 @@ export function HeroWindows({ windows }: { windows: HeroWindow[] }) {
           {windows.map((item, i) => (
             <button key={item.id} type="button" className={`win${item.wide ? ' wide' : ''}${i >= firstBefore ? ' pre' : ''}`} aria-label={`Open photo: ${item.alt}`}>
               <span className="blind" aria-hidden="true" />
-              <span className="view"><img src={item.src} alt="" draggable={false} style={{ objectPosition: item.focus }} loading={i === 0 || loaded ? 'eager' : 'lazy'} fetchPriority={i === 0 ? 'high' : 'low'} /></span>
+              <span className="view"><img src={item.src} srcSet={item.srcSet} sizes="(max-aspect-ratio: 1/1) 92vw, 1200px" alt="" draggable={false} style={{ objectPosition: item.focus }} loading={i === 0 || loaded ? 'eager' : 'lazy'} fetchPriority={i === 0 ? 'high' : 'low'} /></span>
             </button>
           ))}
         </div>
@@ -81,7 +81,7 @@ export function HeroWindows({ windows }: { windows: HeroWindow[] }) {
           swipe.current.at = performance.now()
         }}
       >
-        {current && <img ref={photo} src={current.fullSrc} alt={current.alt} draggable={false} onLoad={(event) => fit(event.currentTarget)} />}
+        {current && <img ref={photo} src={current.fullSrc} alt={current.alt} loading="lazy" draggable={false} onLoad={(event) => fit(event.currentTarget)} />}
         <p role="status">{current && `${current.alt} (${index + 1} of ${windows.length})`}</p>
         <button type="button" className="x lb-x" data-close aria-label="Close photos">×</button>
         <button type="button" className="x lb-p" aria-label="Previous photo" onClick={() => step(-1)}><ArrowIcon back /></button>

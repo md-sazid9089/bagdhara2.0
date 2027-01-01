@@ -1,4 +1,4 @@
-import { gsap, ScrollTrigger } from '@/lib/client/gsap'
+import { gsap, gsapReady, ScrollTrigger, withGsap } from '@/lib/client/gsap'
 import { motion, motionScope } from '@/lib/client/motion'
 
 /**
@@ -140,8 +140,10 @@ export function mountStory(section: HTMLElement) {
     const stopScope = motionScope(buildTimeline)
     stop = () => { stopMode(); stopScope() }
   }
-  start()
+  // Without the animation library, the chapters stay a normal page that can be read from top to bottom.
+  const cancelStart = withGsap(start)
   const recheck = () => {
+    if (!gsapReady()) return
     if (!motion.reduced && fits() !== section.classList.contains('run')) start()
     else measure()
     ScrollTrigger.refresh()
@@ -162,7 +164,8 @@ export function mountStory(section: HTMLElement) {
     clearTimeout(timer)
     clearTimeout(calmDown)
     loader.disconnect()
+    cancelStart()
     stop()
-    gsap.killTweensOf(bounce)
+    if (gsapReady()) gsap.killTweensOf(bounce)
   }
 }

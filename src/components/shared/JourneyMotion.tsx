@@ -26,7 +26,7 @@ export function JourneyMotion() {
         if (phone) {
           gsap.from('.bloom', { scale: 0.55, rotation: -14, opacity: 0, ease: 'none', scrollTrigger: { trigger: '.foot', start: 'top 88%', end: 'top 20%', scrub: 0.6 } })
         } else {
-          gsap.utils.toArray<SVGElement>('.rg').forEach((ring, i) => {
+          gsap.utils.toArray<HTMLElement>('.rg').forEach((ring, i) => {
             gsap.from(ring, { rotation: i % 2 ? 26 : -26, scale: 0.5, opacity: 0, ease: 'none', scrollTrigger: { trigger: '.foot', start: `top ${88 - i * 7}%`, end: `top ${46 - i * 8}%`, scrub: 0.8 } })
           })
         }

@@ -84,11 +84,16 @@ export interface Config {
     'inventory-movements': InventoryMovement;
     orders: Order;
     payments: Payment;
+    'order-emails': OrderEmail;
     subscribers: Subscriber;
     'analytics-events': AnalyticsEvent;
     users: User;
     media: Media;
+    'audit-log': AuditLog;
+    'mfa-credentials': MfaCredential;
+    'mfa-sessions': MfaSession;
     'rate-limits': RateLimit;
+    'content-changes': ContentChange;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
     'payload-locked-documents': PayloadLockedDocument;
@@ -101,6 +106,10 @@ export interface Config {
     };
     products: {
       variants: 'product-variants';
+    };
+    orders: {
+      payments: 'payments';
+      emails: 'order-emails';
     };
   };
   collectionsSelect: {
@@ -121,11 +130,16 @@ export interface Config {
     'inventory-movements': InventoryMovementsSelect<false> | InventoryMovementsSelect<true>;
     orders: OrdersSelect<false> | OrdersSelect<true>;
     payments: PaymentsSelect<false> | PaymentsSelect<true>;
+    'order-emails': OrderEmailsSelect<false> | OrderEmailsSelect<true>;
     subscribers: SubscribersSelect<false> | SubscribersSelect<true>;
     'analytics-events': AnalyticsEventsSelect<false> | AnalyticsEventsSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
+    'audit-log': AuditLogSelect<false> | AuditLogSelect<true>;
+    'mfa-credentials': MfaCredentialsSelect<false> | MfaCredentialsSelect<true>;
+    'mfa-sessions': MfaSessionsSelect<false> | MfaSessionsSelect<true>;
     'rate-limits': RateLimitsSelect<false> | RateLimitsSelect<true>;
+    'content-changes': ContentChangesSelect<false> | ContentChangesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -226,6 +240,10 @@ export interface Media {
    */
   alt: string;
   credit?: string | null;
+  /**
+   * The stored file has a longer name that is used only once.
+   */
+  originalFilename?: string | null;
   isPrivate?: boolean | null;
   prefix?: string | null;
   _objectKey?: string | null;
@@ -242,6 +260,14 @@ export interface Media {
   focalY?: number | null;
   sizes?: {
     thumb?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    medium?: {
       url?: string | null;
       width?: number | null;
       height?: number | null;
@@ -659,7 +685,15 @@ export interface InventoryMovement {
   id: number;
   variant: number | ProductVariant;
   change: number;
-  reason: 'INITIAL' | 'RESTOCK' | 'ORDER' | 'ORDER_RELEASED' | 'CORRECTION' | 'DAMAGED';
+  reason:
+    | 'INITIAL'
+    | 'RESTOCK'
+    | 'ORDER'
+    | 'ORDER_RELEASED'
+    | 'RESERVATION_EXPIRED'
+    | 'RESERVED_AGAIN'
+    | 'CORRECTION'
+    | 'DAMAGED';
   order?: (number | null) | Order;
   note?: string | null;
   stockAfter?: number | null;
@@ -674,7 +708,7 @@ export interface InventoryMovement {
 export interface Order {
   id: number;
   status: 'PENDING' | 'CONFIRMED' | 'PROCESSING' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED' | 'RETURNED';
-  paymentStatus: 'UNPAID' | 'PENDING' | 'PAID' | 'FAILED' | 'REFUNDED';
+  paymentStatus: 'UNPAID' | 'PENDING' | 'PAID' | 'FAILED' | 'CANCELLED' | 'EXPIRED' | 'REFUNDED';
   paymentMethod: 'COD' | 'SSLCOMMERZ';
   customer: {
     name: string;
@@ -699,6 +733,22 @@ export interface Order {
   subtotal: number;
   deliveryCharge: number;
   total: number;
+  reservationStatus: 'HELD' | 'TAKEN' | 'EXPIRED' | 'RETURNED';
+  reservationExpiresAt?: string | null;
+  /**
+   * Choose "Solved" after you have refunded or delivered.
+   */
+  reconciliation: 'NONE' | 'PAID_NO_STOCK' | 'PAID_AFTER_CANCEL' | 'PAID_TWICE' | 'RESOLVED';
+  payments?: {
+    docs?: (number | Payment)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  emails?: {
+    docs?: (number | OrderEmail)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
   staffNotes?: string | null;
   orderNumber: string;
   containsSamples?: boolean | null;
@@ -717,10 +767,11 @@ export interface Payment {
   id: number;
   order: number | Order;
   method: 'COD' | 'SSLCOMMERZ';
-  status: 'UNPAID' | 'PENDING' | 'PAID' | 'FAILED' | 'REFUNDED';
+  status: 'UNPAID' | 'PENDING' | 'PAID' | 'FAILED' | 'CANCELLED' | 'EXPIRED' | 'REFUNDED';
   amount: number;
   currency: string;
   transactionId: string;
+  attempt: number;
   gatewayReference?: string | null;
   gatewayResult?:
     | {
@@ -732,6 +783,23 @@ export interface Payment {
     | boolean
     | null;
   verifiedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "order-emails".
+ */
+export interface OrderEmail {
+  id: number;
+  key: string;
+  order?: (number | null) | Order;
+  kind: 'RECEIVED' | 'CONFIRMED' | 'PAID' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED';
+  status: 'QUEUED' | 'SENDING' | 'SENT' | 'FAILED' | 'SKIPPED';
+  attempts: number;
+  nextAttemptAt?: string | null;
+  sentAt?: string | null;
+  problem?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -769,6 +837,76 @@ export interface AnalyticsEvent {
   createdAt: string;
 }
 /**
+ * Changes to staff accounts and two-step sign-in. Nobody can edit it.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "audit-log".
+ */
+export interface AuditLog {
+  id: number;
+  event:
+    | 'MFA_ENABLED'
+    | 'MFA_REPLACED'
+    | 'MFA_DISABLED'
+    | 'MFA_RESET'
+    | 'MFA_LOCKED'
+    | 'RECOVERY_CODE_USED'
+    | 'RECOVERY_CODES_RENEWED'
+    | 'ACCOUNT_CREATED'
+    | 'ACCOUNT_DELETED'
+    | 'ROLE_CHANGED'
+    | 'PASSWORD_CHANGED'
+    | 'EMAIL_CHANGED';
+  /**
+   * The staff account it is about.
+   */
+  account?: string | null;
+  /**
+   * Who did it.
+   */
+  actor?: string | null;
+  detail?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "mfa-credentials".
+ */
+export interface MfaCredential {
+  id: number;
+  user?: (number | null) | User;
+  secret?: string | null;
+  pendingSecret?: string | null;
+  enabledAt?: string | null;
+  recoveryCodes?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  lastStep?: number | null;
+  failures?: number | null;
+  lockedUntil?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "mfa-sessions".
+ */
+export interface MfaSession {
+  id: number;
+  sid: string;
+  user?: (number | null) | User;
+  confirmedAt: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "rate-limits".
  */
@@ -777,6 +915,15 @@ export interface RateLimit {
   key: string;
   hits: number;
   expiresAt: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "content-changes".
+ */
+export interface ContentChange {
+  id: number;
   updatedAt: string;
   createdAt: string;
 }
@@ -965,6 +1112,10 @@ export interface PayloadLockedDocument {
         value: number | Payment;
       } | null)
     | ({
+        relationTo: 'order-emails';
+        value: number | OrderEmail;
+      } | null)
+    | ({
         relationTo: 'subscribers';
         value: number | Subscriber;
       } | null)
@@ -981,8 +1132,24 @@ export interface PayloadLockedDocument {
         value: number | Media;
       } | null)
     | ({
+        relationTo: 'audit-log';
+        value: number | AuditLog;
+      } | null)
+    | ({
+        relationTo: 'mfa-credentials';
+        value: number | MfaCredential;
+      } | null)
+    | ({
+        relationTo: 'mfa-sessions';
+        value: number | MfaSession;
+      } | null)
+    | ({
         relationTo: 'rate-limits';
         value: number | RateLimit;
+      } | null)
+    | ({
+        relationTo: 'content-changes';
+        value: number | ContentChange;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -1346,6 +1513,11 @@ export interface OrdersSelect<T extends boolean = true> {
   subtotal?: T;
   deliveryCharge?: T;
   total?: T;
+  reservationStatus?: T;
+  reservationExpiresAt?: T;
+  reconciliation?: T;
+  payments?: T;
+  emails?: T;
   staffNotes?: T;
   orderNumber?: T;
   containsSamples?: T;
@@ -1367,9 +1539,26 @@ export interface PaymentsSelect<T extends boolean = true> {
   amount?: T;
   currency?: T;
   transactionId?: T;
+  attempt?: T;
   gatewayReference?: T;
   gatewayResult?: T;
   verifiedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "order-emails_select".
+ */
+export interface OrderEmailsSelect<T extends boolean = true> {
+  key?: T;
+  order?: T;
+  kind?: T;
+  status?: T;
+  attempts?: T;
+  nextAttemptAt?: T;
+  sentAt?: T;
+  problem?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1428,6 +1617,7 @@ export interface UsersSelect<T extends boolean = true> {
 export interface MediaSelect<T extends boolean = true> {
   alt?: T;
   credit?: T;
+  originalFilename?: T;
   isPrivate?: T;
   prefix?: T;
   _objectKey?: T;
@@ -1455,6 +1645,16 @@ export interface MediaSelect<T extends boolean = true> {
               filesize?: T;
               filename?: T;
             };
+        medium?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
         large?:
           | T
           | {
@@ -1469,12 +1669,59 @@ export interface MediaSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "audit-log_select".
+ */
+export interface AuditLogSelect<T extends boolean = true> {
+  event?: T;
+  account?: T;
+  actor?: T;
+  detail?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "mfa-credentials_select".
+ */
+export interface MfaCredentialsSelect<T extends boolean = true> {
+  user?: T;
+  secret?: T;
+  pendingSecret?: T;
+  enabledAt?: T;
+  recoveryCodes?: T;
+  lastStep?: T;
+  failures?: T;
+  lockedUntil?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "mfa-sessions_select".
+ */
+export interface MfaSessionsSelect<T extends boolean = true> {
+  sid?: T;
+  user?: T;
+  confirmedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "rate-limits_select".
  */
 export interface RateLimitsSelect<T extends boolean = true> {
   key?: T;
   hits?: T;
   expiresAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "content-changes_select".
+ */
+export interface ContentChangesSelect<T extends boolean = true> {
   updatedAt?: T;
   createdAt?: T;
 }

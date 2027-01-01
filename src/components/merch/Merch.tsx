@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Heading } from '@/components/shared/Heading'
 import type { ModalHandle } from '@/components/shared/Modal'
 import { gsap } from '@/lib/client/gsap'
-import { motion } from '@/lib/client/motion'
+import { canAnimate } from '@/lib/client/motion'
 import { track } from '@/lib/client/track'
 import { taka } from '@/lib/rules'
 import type { Bilingual, Product } from '@/types/content'
@@ -19,7 +19,7 @@ function flyToBag(card: HTMLElement) {
   const bag = document.querySelector<HTMLElement>('.nav .bag')
   const view = card.querySelector<HTMLElement>('.pd-view')
   const art = card.querySelector<HTMLElement>('.pd-art')
-  if (motion.reduced || !bag || !view || !art) return
+  if (!canAnimate() || !bag || !view || !art) return
   const bump = () => gsap.fromTo(['.bag', '.pd-bag b'], { scale: 1.18 }, { scale: 1, duration: 0.55, ease: 'elastic.out(1,.4)', clearProps: 'scale' })
   const from = view.getBoundingClientRect()
   if (from.bottom < 0 || from.top > innerHeight) return void bump()
@@ -106,7 +106,7 @@ export function Merch({ products, heading }: { products: Product[]; heading: Bil
       {products.length ? (
         <ul className="pd-list">{products.map((product, i) => <Card key={product.id} product={product} number={i + 1} onView={(card) => view(product, card)} />)}</ul>
       ) : <p className="none">New merch is on the way.</p>}
-      <QuickView ref={quickView} product={viewed?.product ?? null} viewKey={viewed?.key ?? 0} onAdded={() => viewed && setTimeout(() => flyToBag(viewed.card), motion.reduced ? 0 : 280)} />
+      <QuickView ref={quickView} product={viewed?.product ?? null} viewKey={viewed?.key ?? 0} onAdded={() => viewed && setTimeout(() => flyToBag(viewed.card), !canAnimate() ? 0 : 280)} />
     </section>
   )
 }
