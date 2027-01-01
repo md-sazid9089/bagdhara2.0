@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 import { PlayPauseIcon } from '@/components/shared/Icons'
-import { gsap } from '@/lib/client/gsap'
+import { gsap, withGsap } from '@/lib/client/gsap'
 import { useReducedMotion } from '@/lib/client/motion'
 
 import { usePlayer } from './PlayerProvider'
@@ -84,12 +84,14 @@ export function MusicPlayer() {
   useEffect(() => {
     if (!player) return
     player.attachVideo(host.current)
-    spin.current = gsap.to([vinyl.current, dockVinyl.current], { rotation: 360, duration: 9, ease: 'none', repeat: -1 }).timeScale(0)
-    return () => void spin.current?.kill()
+    return withGsap(() => {
+      spin.current = gsap.to([vinyl.current, dockVinyl.current], { rotation: 360, duration: 9, ease: 'none', repeat: -1 }).timeScale(0)
+      return () => void spin.current?.kill()
+    })
   }, [player])
-  useEffect(() => {
+  useEffect(() => withGsap(() => {
     if (spin.current) gsap.to(spin.current, { timeScale: state.playing && !reduced ? 1 : 0, duration: reduced ? 0 : 0.9, overwrite: true })
-  }, [state.playing, reduced, ready])
+  }), [state.playing, reduced, ready])
   useEffect(() => {
     if (!shown && panel.current?.contains(document.activeElement)) dockButton.current?.focus({ preventScroll: true })
   }, [shown])

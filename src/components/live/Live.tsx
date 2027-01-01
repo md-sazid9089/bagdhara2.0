@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { usePlayer } from '@/components/layout/PlayerProvider'
 import { Heading } from '@/components/shared/Heading'
-import { gsap } from '@/lib/client/gsap'
+import { gsap, withGsap } from '@/lib/client/gsap'
 import { motion } from '@/lib/client/motion'
 import type { LiveVideo, SiteContent } from '@/types/content'
 
@@ -35,7 +35,7 @@ export function Live({ videos, copy }: { videos: LiveVideo[]; copy: SiteContent[
     const image = frame.current!.querySelectorAll('img')[index]!
     image.style.zIndex = String(++layer.current)
     frame.current!.querySelector<HTMLElement>('.btn')!.style.zIndex = String(layer.current + 1)
-    gsap.fromTo(image, { visibility: 'visible', clipPath: down ? 'inset(100% 0% 0% 0%)' : 'inset(0% 0% 100% 0%)', scale: 1.12 }, { clipPath: 'inset(0% 0% 0% 0%)', scale: 1, duration: motion.reduced ? 0 : 0.75, ease: 'power3.inOut', overwrite: true })
+    return withGsap(() => void gsap.fromTo(image, { visibility: 'visible', clipPath: down ? 'inset(100% 0% 0% 0%)' : 'inset(0% 0% 100% 0%)', scale: 1.12 }, { clipPath: 'inset(0% 0% 0% 0%)', scale: 1, duration: motion.reduced ? 0 : 0.75, ease: 'power3.inOut', overwrite: true }))
   }, [index])
 
   const select = (next: number) => { if (next !== index && playing === null) setIndex(next) }

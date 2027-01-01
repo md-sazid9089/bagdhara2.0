@@ -5,8 +5,8 @@ import { useEffect, useRef, type CSSProperties } from 'react'
 import { usePlayer } from '@/components/layout/PlayerProvider'
 import { Heading } from '@/components/shared/Heading'
 import { PlayPauseIcon } from '@/components/shared/Icons'
-import { gsap } from '@/lib/client/gsap'
-import { motion, useReducedMotion } from '@/lib/client/motion'
+import { gsap, withGsap } from '@/lib/client/gsap'
+import { canAnimate, useReducedMotion } from '@/lib/client/motion'
 import type { Album, Track } from '@/types/content'
 
 export function Music({ album, tracks }: { album: Album; tracks: Track[] }) {
@@ -19,18 +19,18 @@ export function Music({ album, tracks }: { album: Album; tracks: Track[] }) {
   const current = tracks[state.index]
 
   useEffect(() => { if (tracks.length) player?.sync(tracks) }, [player, tracks])
-  useEffect(() => {
+  useEffect(() => withGsap(() => {
     spin.current = gsap.to(disc.current, { rotation: 360, duration: 14, ease: 'none', repeat: -1 }).timeScale(0)
     return () => void spin.current?.kill()
-  }, [])
+  }), [])
   // The disc turns only while sound is really playing.
-  useEffect(() => {
+  useEffect(() => withGsap(() => {
     if (spin.current) gsap.to(spin.current, { timeScale: state.playing && !reduced ? 1 : 0, duration: reduced ? 0 : 0.9, overwrite: true })
-  }, [state.playing, reduced])
+  }), [state.playing, reduced])
   useEffect(() => {
     if (shownIndex.current === state.index) return
     shownIndex.current = state.index
-    if (!motion.reduced) gsap.fromTo(title.current, { clipPath: 'inset(-30% 100% -30% 0%)' }, { clipPath: 'inset(-30% 0% -30% 0%)', duration: 0.4, ease: 'power2.out', clearProps: 'clipPath' })
+    if (canAnimate()) gsap.fromTo(title.current, { clipPath: 'inset(-30% 100% -30% 0%)' }, { clipPath: 'inset(-30% 0% -30% 0%)', duration: 0.4, ease: 'power2.out', clearProps: 'clipPath' })
   }, [state.index])
 
   const art = { '--cover': `url("${album.cover}")`, ...(album.disc && { '--disc': `url("${album.disc}")` }) } as CSSProperties

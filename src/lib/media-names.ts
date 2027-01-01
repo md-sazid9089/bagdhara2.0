@@ -3,9 +3,10 @@ import path from 'node:path'
 
 export const MEDIA_DIR = process.env.MEDIA_DIR || 'media'
 
-/** `thumb` is for the dashboard. The website shows `large` instead of a camera original. It is made only for photos wider than this. */
+/** `thumb` is for the dashboard. Phones get `medium` where a page offers it. The website shows `large` instead of a camera original. Both are made only for photos wider than this. */
 export const IMAGE_SIZES = [
   { name: 'thumb', width: 320, height: undefined, withoutEnlargement: true },
+  { name: 'medium', width: 720, height: undefined },
   { name: 'large', width: 2000, height: undefined },
 ] as const
 

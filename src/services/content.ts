@@ -22,6 +22,13 @@ const relative = (url: string) =>
 export const fileUrl = (value: Upload): string => relative(asDoc(value)?.sizes?.large?.url || asDoc(value)?.url || '')
 /** The file exactly as staff uploaded it, for downloads. */
 export const originalUrl = (value: Upload): string => relative(asDoc(value)?.url ?? '')
+/** Lets phones take the smaller copy, where there is one. */
+const srcSet = (value: Upload): string | undefined => {
+  const doc = asDoc(value)
+  const small = doc?.sizes?.medium
+  const width = doc?.sizes?.large?.width ?? doc?.width
+  return small?.url && small.width && width ? `${relative(small.url)} ${small.width}w, ${fileUrl(doc)} ${width}w` : undefined
+}
 const alt = (value: Upload) => asDoc(value)?.alt ?? ''
 const src = fileUrl
 const links = (value: { platform: string; url: string }[] | null | undefined) =>
@@ -95,7 +102,7 @@ async function loadSite(): Promise<SiteContent> {
     navigation: (navigation.items ?? []).map((item) => ({ label: item.label, labelBn: item.labelBn ?? '', section: item.section })),
     signs: { left: hero.signs?.left ?? '', middle: hero.signs?.middle ?? '', right: hero.signs?.right ?? '' },
     windows: slides.docs.map((doc) => ({
-      id: doc.id, src: src(doc.photo), fullSrc: src(doc.fullPhoto) || src(doc.photo), alt: doc.caption, wide: Boolean(doc.wide), focus: doc.focus || '50% 50%',
+      id: doc.id, src: src(doc.photo), srcSet: srcSet(doc.photo), fullSrc: src(doc.fullPhoto) || src(doc.photo), alt: doc.caption, wide: Boolean(doc.wide), focus: doc.focus || '50% 50%',
     })),
     album: album ? toAlbum(album) : null,
     tracks: tracks.docs.filter((doc) => album && (asDoc(doc.album)?.id ?? doc.album) === album.id).map(toTrack),

@@ -5,9 +5,10 @@ import { useLayoutEffect, useRef, useState } from 'react'
 
 import { Heading } from '@/components/shared/Heading'
 import type { ModalHandle } from '@/components/shared/Modal'
-import { Flip, gsap, ScrollTrigger } from '@/lib/client/gsap'
-import { motion } from '@/lib/client/motion'
+import { Flip, gsap, gsapReady, ScrollTrigger, withGsap } from '@/lib/client/gsap'
+import { canAnimate, motion } from '@/lib/client/motion'
 import { track } from '@/lib/client/track'
+import { dateParts } from '@/lib/rules'
 import type { Concert, SiteContent } from '@/types/content'
 
 import { TicketPreview } from './TicketPreview'
@@ -15,8 +16,10 @@ import { TicketPreview } from './TicketPreview'
 const FILTERS = [['all', 'All'], ['bd', 'Bangladesh'], ['abroad', 'Abroad']] as const
 type Filter = (typeof FILTERS)[number][0]
 
-const part = (date: string, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dhaka', ...options }).format(new Date(date))
-export const concertDate = (date: string) => part(date, { day: 'numeric', month: 'short', year: 'numeric' })
+export const concertDate = (date: string) => {
+  const { day, month, year } = dateParts(date)
+  return `${Number(day)} ${month} ${year}`
+}
 const NOTES: Partial<Record<Concert['status'], string>> = { SOLD_OUT: 'Sold out', POSTPONED: 'Postponed', CANCELLED: 'Cancelled', COMPLETED: 'Played' }
 
 function Seats({ concert, past, onPreview }: { concert: Concert; past: boolean; onPreview: (concert: Concert) => void }) {
@@ -32,10 +35,10 @@ function Seats({ concert, past, onPreview }: { concert: Concert; past: boolean; 
 }
 
 function Show({ concert, hidden = false, past = false, onPreview }: { concert: Concert; hidden?: boolean; past?: boolean; onPreview: (concert: Concert) => void }) {
-  const day = part(concert.date, { day: '2-digit' })
+  const { day, month, year } = dateParts(concert.date)
   return (
     <li className={`show${hidden ? ' hide' : ''}${concert.status === 'CANCELLED' ? ' cancelled' : ''}`} data-k={concert.region} data-flip-id={concert.id}>
-      <p className="date"><b className="d">{day}</b>{part(concert.date, { month: 'short' })}{past && ` ${part(concert.date, { year: 'numeric' })}`}</p>
+      <p className="date"><b className="d">{day}</b>{month}{past && ` ${year}`}</p>
       <h3>{concert.city.en} {concert.city.bn && <span lang="bn">{concert.city.bn}</span>}</h3>
       <p className="where">
         {concert.venue}<br />
@@ -56,17 +59,17 @@ export function Tour({ upcoming, previous, copy }: { upcoming: Concert[]; previo
   const flip = useRef<Flip.FlipState | null>(null)
   const matches = (concert: Concert) => filter === 'all' || concert.region === filter
   const shown = upcoming.filter(matches)
-  const years = [...new Set(upcoming.map((concert) => part(concert.date, { year: 'numeric' })))].join(' and ')
+  const years = [...new Set(upcoming.map((concert) => dateParts(concert.date).year))].join(' and ')
 
   const choose = (next: Filter) => {
     if (next === filter) return
     const rows = root.current!.querySelectorAll('.show')
-    Flip.killFlipsOf(rows, true)
-    flip.current = motion.reduced ? null : Flip.getState(rows)
+    if (gsapReady()) Flip.killFlipsOf(rows, true)
+    flip.current = canAnimate() ? Flip.getState(rows) : null
     setFilter(next)
   }
 
-  useLayoutEffect(() => {
+  useLayoutEffect(() => withGsap(() => {
     const place = () => {
       const button = root.current?.querySelector<HTMLElement>('.tabs [aria-pressed=true]')
       if (!button) return
@@ -90,7 +93,7 @@ export function Tour({ upcoming, previous, copy }: { upcoming: Concert[]; previo
       flip.current = null
     } else ScrollTrigger.refresh()
     return () => removeEventListener('resize', place)
-  }, [filter])
+  }), [filter])
 
   const onPreview = (concert: Concert) => { setPreview(concert); ticket.current?.show() }
 
@@ -120,7 +123,7 @@ export function Tour({ upcoming, previous, copy }: { upcoming: Concert[]; previo
         </div>
       )}
       {previous.length > 0 && (
-        <details className="past" onToggle={() => ScrollTrigger.refresh()}>
+        <details className="past" onToggle={() => { if (gsapReady()) ScrollTrigger.refresh() }}>
           <summary>Previous shows <span>{previous.length}</span></summary>
           <ul className="shows">{previous.map((concert) => <Show key={concert.id} concert={concert} past onPreview={onPreview} />)}</ul>
         </details>
