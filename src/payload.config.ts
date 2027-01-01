@@ -21,6 +21,7 @@ import { schedulingEndpoints } from './endpoints/scheduling'
 import { HeroSettings, Navigation, PlayerSettings, PressKit, SectionCopy, ShopSettings, SiteSettings } from './globals'
 import { captureAdapter } from './lib/email-capture'
 import { emailConfigured, env, isLocalSite, r2Configured } from './lib/env'
+import { serverless } from './lib/host'
 import { ownOrigins } from './lib/site-url'
 import { guardSignIn } from './services/mfa'
 
@@ -84,9 +85,9 @@ export default buildConfig({
   jobs: {
     // Finished jobs stay for 30 days, so that editors see what was published on schedule.
     deleteJobOnComplete: false,
-    // Publishes scheduled content every minute on a normal server. On Vercel, a cron job calls /api/payload-jobs/run.
+    // Publishes scheduled content every minute on a normal server. On Vercel and Netlify, visits start the work (src/services/idle-maintenance.ts).
     autoRun: [{ cron: '* * * * *' }],
-    shouldAutoRun: () => !process.env.VERCEL,
+    shouldAutoRun: () => !serverless,
     access: {
       run: ({ req }) =>
         hasArea(req.user, 'owner') ||

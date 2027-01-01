@@ -1,0 +1,15 @@
+# Netlify adds its adapter for Next.js by itself. Secrets and settings belong in the Netlify dashboard, never here.
+[build]
+  command = "node scripts/hosted-build.mjs"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# The artwork is served without the app, so the headers in next.config.ts do not reach it.
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400, stale-while-revalidate=604800"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"

@@ -41,7 +41,7 @@ describe('review copy', () => {
     const env = await load({ CLIENT_REVIEW: 'true', SSLCOMMERZ_ENABLED: 'true', SSLCOMMERZ_STORE_ID: 'x', SSLCOMMERZ_STORE_PASSWORD: 'x', RESEND_API_KEY: 'x', EMAIL_FROM_ADDRESS: 'a@b.cd' })
     expect([env.onlinePaymentsEnabled, env.emailConfigured]).toEqual([false, false])
   })
-  it('takes uploads on Vercel only with a bucket', async () => {
-    expect((await load({ CLIENT_REVIEW: 'true', VERCEL: '1' })).uploadsPossible).toBe(false)
+  it.each(['VERCEL', 'SITE_ID'])('takes uploads on a serverless host only with a bucket (%s)', async (host) => {
+    expect((await load({ CLIENT_REVIEW: 'true', [host]: '1' })).uploadsPossible).toBe(false)
   })
 })

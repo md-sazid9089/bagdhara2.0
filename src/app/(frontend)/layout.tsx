@@ -8,6 +8,7 @@ import { PageViews } from '@/components/layout/PageViews'
 import { PlayerProvider } from '@/components/layout/PlayerProvider'
 import { BagProvider } from '@/components/merch/BagProvider'
 import { env } from '@/lib/env'
+import { serverless } from '@/lib/host'
 import { getSite } from '@/services/content'
 import { maintainAfterVisit } from '@/services/idle-maintenance'
 
@@ -46,7 +47,7 @@ addEventListener('scroll',()=>{r.classList.remove('early');begun=1;done()},{once
 
 export default async function Layout({ children }: { children: ReactNode }) {
   const { navigation, tracks, player, products, shop } = await getSite()
-  if (process.env.VERCEL) after(maintainAfterVisit)
+  if (serverless) after(maintainAfterVisit)
   const nonce = (await headers()).get('x-nonce') ?? undefined
   return (
     <html lang="en" suppressHydrationWarning data-scroll-behavior="smooth">

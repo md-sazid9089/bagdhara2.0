@@ -4,10 +4,14 @@ import type { Payload } from 'payload'
 
 import { runSql, sql } from '@/lib/db'
 import { env } from '@/lib/env'
+import { onNetlify } from '@/lib/host'
 
 /** The visitor address as seen by the outermost trusted proxy. Anything further left can be forged. */
 export function clientAddress(headers: Headers) {
   if (!env.TRUSTED_PROXY_COUNT) return 'direct'
+  // Netlify writes this header itself, so a visitor cannot choose it.
+  const netlify = onNetlify && headers.get('x-nf-client-connection-ip')
+  if (netlify) return netlify
   const chain = (headers.get('x-forwarded-for') ?? '').split(',').map((part) => part.trim()).filter(Boolean)
   return chain.at(-env.TRUSTED_PROXY_COUNT) ?? 'unknown'
 }

@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { serverless } from './host'
 import { siteUrl } from './site-url'
 
 const flag = z
@@ -19,7 +20,7 @@ const schema = z.object({
   DATABASE_POOL_MAX: z
     .string()
     .optional()
-    .transform((value) => Number(value || (process.env.VERCEL ? 5 : 10)))
+    .transform((value) => Number(value || (serverless ? 5 : 10)))
     .refine((value) => Number.isInteger(value) && value >= 2 && value <= 100, 'DATABASE_POOL_MAX must be a whole number from 2 to 100'),
   NEXT_PUBLIC_SITE_URL: z
     .string()
@@ -80,7 +81,7 @@ export const r2Configured = Boolean(
   env.R2_ENDPOINT && env.R2_BUCKET && env.R2_ACCESS_KEY_ID && env.R2_SECRET_ACCESS_KEY,
 )
 /** Without a bucket, a serverless host loses every uploaded file, so uploads are switched off there. */
-export const uploadsPossible = r2Configured || !process.env.VERCEL
+export const uploadsPossible = r2Configured || !serverless
 export const emailConfigured = !env.CLIENT_REVIEW && Boolean(env.EMAIL_CAPTURE_DIR || (env.RESEND_API_KEY && env.EMAIL_FROM_ADDRESS))
 export const onlinePaymentsEnabled = Boolean(
   !env.CLIENT_REVIEW && env.SSLCOMMERZ_ENABLED && env.SSLCOMMERZ_STORE_ID && env.SSLCOMMERZ_STORE_PASSWORD,

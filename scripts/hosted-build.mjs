@@ -1,5 +1,5 @@
 /**
- * The build on Vercel. Normally it only builds. With DATABASE_SETUP=true it first prepares the database of the review
+ * The build on Vercel and Netlify. Normally it only builds. With DATABASE_SETUP=true it first prepares the database of the review
  * site: migrations, sample content and, when OWNER_EMAIL and OWNER_PASSWORD are set, the first owner. Every step skips
  * what already exists. Remove these three variables after that one deployment.
  */
