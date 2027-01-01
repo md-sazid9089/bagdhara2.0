@@ -112,7 +112,7 @@ A server with a public address refuses to start with either of the last two. `CR
 
 In the first final run of `pnpm test`, 2 of 102 tests failed. One expected two picture sizes where there are now three. The other showed the half-millisecond problem from section 2. Both were corrected, and the full run after that passed.
 
-Also checked by hand or script: 24 dashboard pages without a policy violation or script error, the QR code read by an independent decoder, and the email in a browser.
+Also checked by hand or script: the list and one record of 19 collections and 4 settings pages in the dashboard, without a policy violation or script error, the QR code read by an independent decoder, and the email in a browser.
 
 **Design.** Nine sections were compared with the audited build at 412x823 and 1440x900. Page heights are the same. On desktop, eight sections are identical to the pixel. On the phone they differ in at most 0.65% of pixels, and by eye not at all. The petals in the footer are now image files instead of markup in the page, and their edges are drawn slightly differently (4.00% and 8.65% of pixels, not visible in a side-by-side view). The positions of the animated parts are the same at all eight scroll depths that were compared on both sizes.
 
