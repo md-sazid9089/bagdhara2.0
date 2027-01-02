@@ -117,7 +117,7 @@ if (!settings.title) {
     story: { heading: 'Our story', headingBn: 'আমাদের গল্প' },
     live: { heading: 'Live in Chattogram', headingBn: 'চট্টগ্রামে লাইভ', note: 'Filmed live at Shaityoprobaho. The photos come from the current site, not from these videos.' },
     merch: { heading: 'Merch', headingBn: 'দোকান' },
-    booking: { heading: 'Bring us to your town', headingBn: 'তোমার শহরে', lede: 'University event, concert or festival. Tell us the date and the place.' },
+    booking: { heading: 'An invitation to Bagdhara', headingBn: 'চিঠি দিও', lede: '' },
     footer: { motto: 'কোনো সমস্যা নাই' },
   } })
   await payload.updateGlobal({ slug: 'press-kit', data: {

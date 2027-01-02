@@ -66,6 +66,23 @@ test.describe('signed in as the owner', () => {
     expect(await ordersStatus(), 'after the second step').toBe(200)
   })
 
+  test('a letter from the site reaches the booking requests', async ({ page: visitor }) => {
+    await visitor.route(/youtube|google/, (route) => route.abort())
+    await visitor.goto('/#booking')
+    const sender = `Dashboard check ${Date.now()}`
+    await visitor.getByLabel('Full name').fill(sender)
+    await visitor.getByLabel('Phone number').fill('01712345678')
+    await visitor.getByLabel('City').fill('Cumilla')
+    await visitor.getByLabel('Event type').selectOption('CONCERT')
+    await visitor.getByRole('button', { name: 'Send invitation' }).click()
+    const reference = await visitor.locator('.arrived-ref b').textContent()
+    await page.goto('/admin/collections/booking-requests')
+    await page.getByRole('link', { name: sender }).or(page.locator('tr', { hasText: sender }).getByRole('link')).first().click()
+    await expect(page.locator('#field-fullName')).toHaveValue(sender)
+    await expect(page.locator('#field-city')).toHaveValue('Cumilla')
+    await expect(page.locator('#field-reference')).toHaveValue(reference!)
+  })
+
   test('dashboard, calendar and analytics open, and a published change reaches the site', async () => {
     await page.goto('/admin/calendar?month=2027-01')
     await expect(page.getByText('Sample: Dhaka')).toBeVisible()

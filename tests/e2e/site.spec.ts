@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 
 const SIZES = [[320, 568], [360, 740], [390, 844], [430, 932], [768, 1024], [1024, 768], [1440, 900], [844, 390]] as const
 
@@ -101,18 +101,62 @@ test('tour filter hides the other shows', async ({ page }) => {
   await expect(page.getByText('Sample timetable.')).toBeVisible()
 })
 
-test('booking request: errors first, then a stored request', async ({ page, request }) => {
+const invite = async (form: Locator, city: string) => {
+  await form.getByLabel('Full name').fill('E2E Organizer')
+  await form.getByLabel('Phone number').fill('01712345678')
+  await form.getByLabel('City').fill(city)
+}
+
+test('booking letter: errors first, then a stored request in a closed envelope', async ({ page, request }) => {
   await open(page)
   const form = page.locator('#bookform')
-  await form.getByRole('button', { name: 'Send booking' }).click()
+  await form.getByRole('button', { name: 'Send invitation' }).click()
   await expect(form.getByText('This is needed.')).toHaveCount(3)
-  await expect(form.getByLabel('Your name')).toBeFocused()
-  await form.getByLabel('Your name').fill('E2E Organizer')
-  await form.getByLabel('Phone').fill('01712345678')
-  await form.getByLabel('City').fill('Rajshahi')
-  await form.getByRole('button', { name: 'Send booking' }).click()
-  await expect(page.getByText('We have your request')).toBeVisible()
+  await expect(form.getByLabel('Full name')).toBeFocused()
+  await invite(form, 'Rajshahi')
+  await expect(form.locator('.signed')).toHaveText('E2E Organizer')
+  await form.getByLabel('Event type').selectOption('FESTIVAL')
+  await form.getByLabel('Budget range').selectOption({ index: 2 })
+  const sent = page.waitForRequest('**/api/site/bookings')
+  await form.getByRole('button', { name: 'Send invitation' }).click()
+  expect((await sent).postDataJSON()).toMatchObject({ fullName: 'E2E Organizer', eventType: 'FESTIVAL', budgetRange: '৳50,000 to ৳1,00,000', website: '' })
+  await expect(page.getByText('চিঠি পৌঁছে গেছে!')).toBeVisible()
+  await expect(page.locator('.pocket')).toBeInViewport()
+  await expect(page.getByText('Your reference is')).toBeVisible()
+  await page.getByRole('button', { name: 'Write another invitation' }).click()
+  await expect(form.getByLabel('Full name')).toHaveValue('')
+  await expect(form.getByLabel('Full name')).toBeFocused()
   expect((await request.get('/api/booking-requests')).status()).toBe(403)
+})
+
+test('booking letter: a failed request keeps the words and can be sent again', async ({ page }) => {
+  await open(page)
+  const form = page.locator('#bookform')
+  await invite(form, 'Khulna')
+  await page.route('**/api/site/bookings', (route) => route.fulfill({ status: 500, json: { message: 'The booking could not be saved. Please try again.' } }), { times: 1 })
+  const keys: string[] = []
+  page.on('request', (sent) => { if (sent.url().endsWith('/api/site/bookings')) keys.push(sent.postDataJSON().submissionKey) })
+  await form.getByRole('button', { name: 'Send invitation' }).click()
+  await expect(form.getByRole('alert')).toHaveText('The booking could not be saved. Please try again.')
+  await expect(form.getByLabel('City')).toHaveValue('Khulna')
+  await expect(page.getByText('চিঠি পৌঁছে গেছে!')).toHaveCount(0)
+  await form.getByRole('button', { name: 'Try again' }).click()
+  await expect(page.getByText('চিঠি পৌঁছে গেছে!')).toBeVisible()
+  expect(new Set(keys).size).toBe(1)
+  expect(keys).toHaveLength(2)
+})
+
+test('booking letter: the showcase can rehearse the animation but never confirms a booking', async ({ page }) => {
+  await page.addInitScript(() => document.addEventListener('readystatechange', () => { document.documentElement.dataset.showcase = '' }))
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await open(page)
+  const form = page.locator('#bookform')
+  await invite(form, 'Sylhet')
+  await form.getByRole('button', { name: 'Preview animation' }).click()
+  await expect(page.getByText('No booking was sent or saved.')).toBeVisible()
+  await expect(page.getByText('চিঠি পৌঁছে গেছে!')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Back to the letter' }).click()
+  await expect(form.getByLabel('City')).toHaveValue('Sylhet')
 })
 
 test('bag survives a reload, and checkout stores the order', async ({ page }) => {
