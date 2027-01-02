@@ -4,3 +4,4 @@
 @import 'tailwindcss/utilities.css' layer(utilities) prefix(tw);
 @import './reference.css';
 @import './refinements.css';
+@import './booking.css';
