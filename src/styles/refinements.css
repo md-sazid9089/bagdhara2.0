@@ -31,12 +31,11 @@
 
 /* 3. Any number of band members and story chapters. */
 #lu-journey { height: calc(100svh + var(--stops, 4) * var(--step)); }
-#lineup[data-first] .lu-side { visibility: visible; }
+#lineup .lu-foot[data-first] .lu-side { visibility: visible; }
 .lu-still #lu-coach { display: none; }
-.story.run { height: calc(430svh * var(--chapters, 4) / 4); }
-@media (max-aspect-ratio: 1/1), (max-width: 760px) { .story.run { height: calc(350svh * var(--chapters, 4) / 4); } }
-@media (max-width: 760px) and (max-aspect-ratio: 1/1) { .story.run { height: calc(315svh * var(--chapters, 4) / 4); } }
-@media (max-height: 560px) and (min-aspect-ratio: 1/1) { .story.run { height: calc(360svh * var(--chapters, 4) / 4); } }
+.story.run { height: calc(100svh + (var(--chapters, 4) - 1) * var(--leg, 78svh)); }
+@media (max-aspect-ratio: 1/1), (max-width: 760px) { .story.run { --leg: 62svh; } }
+@media (max-height: 560px) and (min-aspect-ratio: 1/1) { .story.run { --leg: 84svh; } }
 
 /* 4. Music. */
 .trk[aria-current] .d { color: var(--lime); }
@@ -147,3 +146,172 @@ body:has(.page) .foot { margin-top: 0; }
 [data-hold~='merch'] #merch,
 [data-hold~='booking'] #booking,
 [data-hold~='foot'] .foot { content-visibility: auto; contain-intrinsic-size: auto 1200px; }
+
+/* 15. Lineup and Story. Both follow src/lib/client/stops.ts. Each member or chapter has one step of scrolling. */
+.lineup { --step: 62svh; }
+@media (max-width: 760px) { .lineup { --step: 50svh; } }
+@media (max-height: 560px) and (min-aspect-ratio: 1/1) { .lineup { --step: 80svh; } }
+#lu-role { transition: background-color 0.3s; }
+.st-near.run .st-txt, .st-near.run .st-pics figure { will-change: transform, opacity; }
+
+.st-body, .st-hub { transform-box: view-box; transform-origin: 500px 480px; }
+.st-hub[data-x='168'] { transform-origin: 168px 480px; }
+.st-hub[data-x='791'] { transform-origin: 791px 480px; }
+/* On layers of their own, these parts move without being drawn again. */
+.st-near.run :is(.st-body, .st-hub, .st-face) { will-change: transform; }
+/* Without this, the browser sizes the letters again in every frame in which the sign turns. */
+.st-face text { text-rendering: geometricPrecision; }
+
+/* 16. The navigation takes the colours of the section behind it. See src/lib/client/surroundings.ts. */
+@property --nav-bg { syntax: '<color>'; inherits: true; initial-value: #10241d; }
+@property --nav-ink { syntax: '<color>'; inherits: true; initial-value: #f5f2e5; }
+@property --nav-accent { syntax: '<color>'; inherits: true; initial-value: #dde68a; }
+.nav, .mdlg {
+  --nav-tint: color-mix(in srgb, var(--nav-ink) 13%, var(--nav-bg));
+  --nav-line: color-mix(in srgb, var(--nav-ink) 20%, transparent);
+  --focus: var(--nav-accent);
+  background: var(--nav-bg);
+  color: var(--nav-ink);
+}
+.nav { box-shadow: 0 0 0 1px var(--nav-line); }
+[data-around='music'] :is(.nav, .mdlg) { --nav-bg: #0b1915; --nav-ink: #f6f3e8; --nav-accent: #dce386; }
+[data-around='tour'] :is(.nav, .mdlg) { --nav-bg: #314538; --nav-ink: #f8f5e9; --nav-accent: #e3e99a; }
+[data-around='lineup'] :is(.nav, .mdlg) { --nav-bg: #54291c; --nav-ink: #fff1d6; --nav-accent: #ffd36a; }
+[data-around='story'] :is(.nav, .mdlg) { --nav-bg: #ede6cb; --nav-ink: #10241d; --nav-accent: #913c28; }
+[data-around='live'] :is(.nav, .mdlg) { --nav-bg: #410f16; --nav-ink: #fff1dc; --nav-accent: #e8da8c; }
+[data-around='merch'] :is(.nav, .mdlg) { --nav-bg: #253b30; --nav-ink: #f7f4e8; --nav-accent: #dde68a; }
+[data-around='booking'] :is(.nav, .mdlg) { --nav-bg: #142b23; --nav-ink: #f8f5e9; --nav-accent: #dde68a; }
+[data-around-move='fade'] :is(.nav, .mdlg) { transition: --nav-bg 0.5s ease-in-out, --nav-ink 0.5s ease-in-out, --nav-accent 0.5s ease-in-out; }
+[data-around-move='flip'] :is(.nav, .mdlg) { transition: --nav-bg 0.5s ease-in-out, --nav-ink 0s 0.265s, --nav-accent 0s 0.265s; }
+[data-around='story'][data-around-move='flip'] :is(.nav, .mdlg) { transition-delay: 0s, 0.235s, 0.235s; }
+/* During the change everything follows the same colours, without a second transition of its own. */
+[data-around-move] :is(.nav .links a, .nav .bag, .nav .menu) { transition: none; }
+.calm :is(.nav, .mdlg) { transition: none !important; }
+
+.nav .wm, .mdlg .wm {
+  background: var(--nav-ink);
+  -webkit-mask: var(--wm) center/100% 100% no-repeat;
+  mask: var(--wm) center/100% 100% no-repeat;
+}
+.links a[aria-current], .links a:hover, .nav #bag-n, .mdlg a[aria-current] .d { color: var(--nav-accent); }
+.links i { border-color: var(--nav-accent); }
+.nav .bag, .mdlg .x { background: var(--nav-tint); color: inherit; }
+.nav .menu { color: inherit; }
+.mdlg a { border-color: var(--nav-line); }
+.mdlg [lang] { color: color-mix(in srgb, var(--nav-accent) 82%, var(--nav-ink)); }
+.nav .mp-dock .mp-vinyl { border-color: var(--nav-accent); }
+.nav .mp-dock.on .mp-vinyl { box-shadow: 0 0 0 2px var(--nav-bg), 0 0 0 3px var(--nav-accent); }
+@media (hover: hover) {
+  .nav :is(.bag, .menu):hover { background: var(--nav-accent); color: var(--nav-bg); }
+  .nav .bag:hover #bag-n { color: inherit; }
+}
+
+/* 17. Ticket buttons: a small paper railway ticket. The holes are cut out of the paper, so the section shows through. */
+.show { grid-template-columns: clamp(120px, 12vw, 180px) minmax(0, 1.5fr) minmax(0, 1fr) 156px; }
+.tix {
+  --ease: 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+  --hole: 6px;
+  display: inline-grid;
+  grid-template-columns: 26% 1fr;
+  width: 154px;
+  height: 56px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: #f4dc8f;
+  font-weight: 680;
+  font-size: 1.0625rem;
+  line-height: 1;
+  white-space: nowrap;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: #0000;
+  filter: drop-shadow(0 1px 0.5px #0f1d1973) drop-shadow(0 3px 3px #0f1d1933);
+  transition: transform var(--ease), filter var(--ease);
+}
+.tix-stub, .tix-main {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(100deg, #1f4a38, #1a4031 60%, #173a2c);
+  transition: transform var(--ease);
+}
+/* Both halves carry one half of each hole. */
+.tix-stub {
+  border-radius: 4px 0 0 4px;
+  font: 800 1rem/1 Hd, Bn;
+  padding: 0.14em 0 0 1px;
+  -webkit-mask:
+    radial-gradient(circle var(--hole) at 100% 0, #0000 96%, #000) 0 0/100% 51% no-repeat,
+    radial-gradient(circle var(--hole) at 100% 100%, #0000 96%, #000) 0 100%/100% 51% no-repeat;
+  mask:
+    radial-gradient(circle var(--hole) at 100% 0, #0000 96%, #000) 0 0/100% 51% no-repeat,
+    radial-gradient(circle var(--hole) at 100% 100%, #0000 96%, #000) 0 100%/100% 51% no-repeat;
+}
+.tix-main {
+  gap: 7px;
+  border-radius: 0 4px 4px 0;
+  -webkit-mask:
+    radial-gradient(circle var(--hole) at 0 0, #0000 96%, #000) 0 0/100% 51% no-repeat,
+    radial-gradient(circle var(--hole) at 0 100%, #0000 96%, #000) 0 100%/100% 51% no-repeat;
+  mask:
+    radial-gradient(circle var(--hole) at 0 0, #0000 96%, #000) 0 0/100% 51% no-repeat,
+    radial-gradient(circle var(--hole) at 0 100%, #0000 96%, #000) 0 100%/100% 51% no-repeat;
+}
+/* The paper grain and a thin printed frame, open at the perforation. */
+.tix-stub:after, .tix-main:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--grain) 0 0/180px;
+  opacity: 0.5;
+  mix-blend-mode: soft-light;
+  pointer-events: none;
+}
+.tix-stub:before, .tix-main:before {
+  content: "";
+  position: absolute;
+  inset: 4px 0 4px 4px;
+  border: 1px solid #f4dc8f5c;
+  border-right: 0;
+  border-radius: 2px 0 0 2px;
+  -webkit-mask: linear-gradient(90deg, #000 calc(100% - 9px), #0000 0);
+  mask: linear-gradient(90deg, #000 calc(100% - 9px), #0000 0);
+  pointer-events: none;
+}
+.tix-main:before {
+  inset: 4px 4px 4px 0;
+  border: 1px solid #f4dc8f5c;
+  border-left: 0;
+  border-radius: 0 2px 2px 0;
+  -webkit-mask: linear-gradient(270deg, #000 calc(100% - 9px), #0000 0);
+  mask: linear-gradient(270deg, #000 calc(100% - 9px), #0000 0);
+}
+/* The perforation stays on the larger half. */
+.tix-main > span:first-child:before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  border-left: 2px dashed #f4dc8fb3;
+}
+.tix-go { width: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: square; transition: transform var(--ease); }
+@media (hover: hover) {
+  .tix:hover { transform: translateY(-2px) rotate(-0.8deg); filter: drop-shadow(0 1px 0.5px #0f1d1959) drop-shadow(0 6px 5px #0f1d1938); }
+  .tix:hover .tix-stub { transform: translateX(-2px); }
+  .tix:hover .tix-go { transform: translate(2px, -2px); }
+}
+.tix:focus-visible .tix-stub { transform: translateX(-2px); }
+.tix:active { transform: translateY(1px) scale(0.975); filter: drop-shadow(0 1px 0.5px #0f1d1973); transition-duration: 0.08s; }
+.tix:disabled { filter: grayscale(0.7) opacity(0.6); transform: none; cursor: not-allowed; }
+.calm :is(.tix, .tix-stub, .tix-go) { transition: none; }
+@media (max-width: 760px) {
+  .show { grid-template-columns: 52px minmax(0, 1fr) auto; }
+  .tix { width: 132px; height: 48px; grid-column: 3; grid-row: 2; align-self: end; margin: 0 4px 4px 0; font-size: 1rem; --hole: 5px; }
+}
+@media (max-width: 370px) {
+  .show { grid-template-columns: 44px minmax(0, 1fr) auto; }
+  .tix { grid-column: 2/4; grid-row: 3; justify-self: start; margin: 4px 0 2px; }
+}

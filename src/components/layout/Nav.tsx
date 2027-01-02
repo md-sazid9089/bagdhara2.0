@@ -8,6 +8,7 @@ import { useBag } from '@/components/merch/BagProvider'
 import { Modal, type ModalHandle } from '@/components/shared/Modal'
 import { gsap, withGsap } from '@/lib/client/gsap'
 import { canAnimate, motion } from '@/lib/client/motion'
+import { colourNavigation, watchSections } from '@/lib/client/surroundings'
 import type { NavItem } from '@/types/content'
 
 import { MusicPlayer } from './MusicPlayer'
@@ -26,12 +27,11 @@ export function Nav({ items }: { items: NavItem[] }) {
 
   useEffect(() => {
     if (!home) return
-    const observer = new IntersectionObserver(
-      (entries) => entries.forEach((entry) => entry.isIntersecting && setSection(entry.target.id)),
-      { root: document, rootMargin: '-45% 0px -50% 0px' },
-    )
-    document.querySelectorAll('main > section[id]').forEach((element) => observer.observe(element))
-    return () => observer.disconnect()
+    const main = document.querySelector('main')
+    if (!main) return
+    const colours = colourNavigation()
+    const stop = watchSections(main, [{ from: 42, to: 50, onChange: setSection }, { from: 9, to: 17, onChange: colours.change }])
+    return () => { stop(); colours.stop() }
   }, [home])
 
   // The double line under the active link slides from one link to the next.

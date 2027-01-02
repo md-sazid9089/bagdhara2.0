@@ -22,19 +22,32 @@ export const concertDate = (date: string) => {
 }
 const NOTES: Partial<Record<Concert['status'], string>> = { SOLD_OUT: 'Sold out', POSTPONED: 'Postponed', CANCELLED: 'Cancelled', COMPLETED: 'Played' }
 
-function Seats({ concert, past, onPreview }: { concert: Concert; past: boolean; onPreview: (concert: Concert) => void }) {
+const serial = (number: number) => String(number).padStart(2, '0').replace(/\d/g, (digit) => '০১২৩৪৫৬৭৮৯'[Number(digit)]!)
+
+/** A small railway ticket: a numbered stub, a perforation and the destination. */
+const Ticket = ({ number, city }: { number: number; city: string }) => (
+  <>
+    <span className="tix-stub" lang="bn" aria-hidden="true">{serial(number)}</span>
+    <span className="tix-main">
+      <span>Tickets<span className="sr"> for {city}</span></span>
+      <svg className="tix-go" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 12.5l9-9M5.5 3.5h7v7" /></svg>
+    </span>
+  </>
+)
+
+function Seats({ concert, number, past, onPreview }: { concert: Concert; number: number; past: boolean; onPreview: (concert: Concert) => void }) {
   if (past) return <p className="seats">{concert.status === 'CANCELLED' ? 'Cancelled' : 'Played'}</p>
   const note = NOTES[concert.status]
   if (note) return <p className={`seats ${concert.status === 'SOLD_OUT' ? '' : 'off'}`}>{note}</p>
-  const label = <>Tickets<span className="sr"> for {concert.city.en}</span></>
+  const label = <Ticket number={number} city={concert.city.en} />
   if (concert.ticketUrl) {
-    return <a className="btn tix" href={concert.ticketUrl} target="_blank" rel="noopener" onClick={() => track('ticket_click', `${concert.city.en}, ${concertDate(concert.date)}`)}>{label}</a>
+    return <a className="tix" href={concert.ticketUrl} target="_blank" rel="noopener" onClick={() => track('ticket_click', `${concert.city.en}, ${concertDate(concert.date)}`)}>{label}</a>
   }
-  if (concert.isSample) return <button type="button" className="btn tix" onClick={() => onPreview(concert)}>{label}</button>
+  if (concert.isSample) return <button type="button" className="tix" onClick={() => onPreview(concert)}>{label}</button>
   return <p className="seats">Tickets soon</p>
 }
 
-function Show({ concert, hidden = false, past = false, onPreview }: { concert: Concert; hidden?: boolean; past?: boolean; onPreview: (concert: Concert) => void }) {
+function Show({ concert, number, hidden = false, past = false, onPreview }: { concert: Concert; number: number; hidden?: boolean; past?: boolean; onPreview: (concert: Concert) => void }) {
   const { day, month, year } = dateParts(concert.date)
   return (
     <li className={`show${hidden ? ' hide' : ''}${concert.status === 'CANCELLED' ? ' cancelled' : ''}`} data-k={concert.region} data-flip-id={concert.id}>
@@ -44,7 +57,7 @@ function Show({ concert, hidden = false, past = false, onPreview }: { concert: C
         {concert.venue}<br />
         <a className="map" href={concert.mapUrl} target="_blank" rel="noopener">View on map<span className="sr"> for {concert.city.en}</span></a>
       </p>
-      <Seats concert={concert} past={past} onPreview={onPreview} />
+      <Seats concert={concert} number={number} past={past} onPreview={onPreview} />
     </li>
   )
 }
@@ -113,7 +126,7 @@ export function Tour({ upcoming, previous, copy }: { upcoming: Concert[]; previo
       {upcoming.length > 0 ? (
         <div className="table">
           <div className="thead" aria-hidden="true"><span>Date, {years}</span><span>City</span><span>Venue</span><span>Seats</span></div>
-          <ul className="shows">{upcoming.map((concert) => <Show key={concert.id} concert={concert} hidden={!matches(concert)} onPreview={onPreview} />)}</ul>
+          <ul className="shows">{upcoming.map((concert, i) => <Show key={concert.id} concert={concert} number={i + 1} hidden={!matches(concert)} onPreview={onPreview} />)}</ul>
           {!shown.length && <p className="none">No shows here right now.</p>}
         </div>
       ) : (
@@ -125,7 +138,7 @@ export function Tour({ upcoming, previous, copy }: { upcoming: Concert[]; previo
       {previous.length > 0 && (
         <details className="past" onToggle={() => { if (gsapReady()) ScrollTrigger.refresh() }}>
           <summary>Previous shows <span>{previous.length}</span></summary>
-          <ul className="shows">{previous.map((concert) => <Show key={concert.id} concert={concert} past onPreview={onPreview} />)}</ul>
+          <ul className="shows">{previous.map((concert, i) => <Show key={concert.id} concert={concert} number={i + 1} past onPreview={onPreview} />)}</ul>
         </details>
       )}
       <TicketPreview ref={ticket} concert={preview} />
