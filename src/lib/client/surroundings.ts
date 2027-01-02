@@ -9,36 +9,36 @@ type Watch = { from: number; to: number; onChange: (id: string) => void }
  * Reports the section that crosses a band of the screen, given in percent from the top. The current section
  * stays until it has left the band completely, so small movements at a border never switch back and forth.
  * Positions are read once and again when the page changes height. A scroll only compares numbers.
+ * The sections are looked up each time, because some of them join the page after this has started.
  */
-export function watchSections(sections: Element[], watches: Watch[]) {
+export function watchSections(main: Element, watches: Watch[]) {
   const abort = new AbortController()
   const on = { signal: abort.signal, passive: true }
-  const current = watches.map(() => -1)
-  let places: { top: number; bottom: number }[] = []
+  const current = watches.map(() => '')
+  let places: { id: string; top: number; bottom: number }[] = []
   let frame = 0
   const compare = () => {
     frame = 0
     watches.forEach(({ from, to, onChange }, w) => {
       const low = scrollY + (innerHeight * from) / 100
       const high = scrollY + (innerHeight * to) / 100
-      const inBand = (place?: { top: number; bottom: number }) => place !== undefined && place.top < high && place.bottom > low
-      if (inBand(places[current[w]!])) return
-      const next = places.findIndex(inBand)
-      if (next < 0 || next === current[w]) return
+      const inBand = places.filter((place) => place.top < high && place.bottom > low)
+      const next = inBand[0]?.id
+      if (!next || inBand.some((place) => place.id === current[w])) return
       current[w] = next
-      onChange(sections[next]!.id)
+      onChange(next)
     })
   }
   const queue = () => { frame ||= requestAnimationFrame(compare) }
   const measure = () => {
-    places = sections.map((section) => {
+    places = [...main.querySelectorAll(':scope > section[id]')].map((section) => {
       const { top, bottom } = section.getBoundingClientRect()
-      return { top: top + scrollY, bottom: bottom + scrollY }
+      return { id: section.id, top: top + scrollY, bottom: bottom + scrollY }
     })
     queue()
   }
   const sizes = new ResizeObserver(measure)
-  sections.forEach((section) => sizes.observe(section))
+  sizes.observe(main)
   addEventListener('scroll', queue, on)
   addEventListener('resize', measure, on)
   return () => {

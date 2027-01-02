@@ -27,9 +27,10 @@ export function Nav({ items }: { items: NavItem[] }) {
 
   useEffect(() => {
     if (!home) return
-    const sections = [...document.querySelectorAll('main > section[id]')]
+    const main = document.querySelector('main')
+    if (!main) return
     const colours = colourNavigation()
-    const stop = watchSections(sections, [{ from: 42, to: 50, onChange: setSection }, { from: 9, to: 17, onChange: colours.change }])
+    const stop = watchSections(main, [{ from: 42, to: 50, onChange: setSection }, { from: 9, to: 17, onChange: colours.change }])
     return () => { stop(); colours.stop() }
   }, [home])
 
