@@ -164,6 +164,9 @@
 .rehearse button, .again { min-height: 44px; padding: 8px 4px; border: 0; background: none; font-weight: 640; text-decoration: underline; text-underline-offset: 5px; }
 
 /* Folding and closed */
+/* Layers of their own, so that the envelope does not blink when the letter leaves the page. */
+:is(.closing, .closed) :is(.pocket, .flap) { will-change: transform; }
+:is(.closing, .closed) .flap { filter: drop-shadow(0 3px 4px #0006); }
 .closing .letter { perspective: 2400px; perspective-origin: 50% 80%; }
 .closing .folds, .closing .fold-1, .closing .fold-2 { transform-style: preserve-3d; }
 .closing .folds { position: relative; z-index: 1; }
@@ -171,7 +174,7 @@
 .closed .slot { display: none; }
 .closed .pocket { margin-top: 0; }
 .closed .envelope-back { display: none; }
-.closed .flap { --flap: var(--env-flap); z-index: 4; top: 0; transform: none !important; filter: drop-shadow(0 3px 4px #0006); }
+.closed .flap { --flap: var(--env-flap); z-index: 4; top: 0; transform: none !important; }
 .closed .arrival { visibility: visible; opacity: 0.92; }
 .closed .post-actions { visibility: hidden; }
 .arrived { text-align: center; padding: 0 4px clamp(30px, 4cqi, 46px); animation: arrived 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
