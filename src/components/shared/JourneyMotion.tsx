@@ -2,8 +2,27 @@
 
 import { useEffect } from 'react'
 
-import { gsap } from '@/lib/client/gsap'
+import { gsap, withGsap } from '@/lib/client/gsap'
 import { motionScope } from '@/lib/client/motion'
+
+/**
+ * Opens the page at the section named in the address. Fonts and animations change the page while the browser is
+ * still on its way there, which used to end the jump early. A visitor who has already moved is left alone.
+ */
+function arriveAtSection() {
+  const [visit] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[]
+  const target = location.hash.length > 1 && visit?.type === 'navigate' ? document.getElementById(location.hash.slice(1)) : null
+  if (!target) return () => {}
+  const abort = new AbortController()
+  const leave = () => abort.abort()
+  for (const type of ['wheel', 'touchstart', 'keydown', 'pointerdown']) addEventListener(type, leave, { signal: abort.signal, passive: true })
+  const arrive = () => { if (!abort.signal.aborted) target.scrollIntoView({ behavior: 'instant' }) }
+  const stop = withGsap(() => {
+    arrive()
+    void document.fonts.ready.then(() => requestAnimationFrame(() => { arrive(); leave() }))
+  })
+  return () => { stop(); leave() }
+}
 
 /** Scroll animations shared by the whole journey: headings, disc, stage lights, products and crest. */
 export function JourneyMotion() {
@@ -35,5 +54,7 @@ export function JourneyMotion() {
       }),
     [],
   )
+  // After the animations above, because this needs the final height of every section.
+  useEffect(arriveAtSection, [])
   return null
 }
